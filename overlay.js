@@ -186,7 +186,8 @@
       const head = phase === 'after'
         ? `<h2>${esc(t('ov_result_' + (m.result || 'D'), { score: S.scoreText(m), opp }))}${rating}</h2>`
         : `<h2>${esc(t('ov_against', { opp }))}${rating}</h2>`;
-      const vs = list.filter((x) => x !== m && !S.vsAI(x) && S.formatOf(x, C) === format && S.deckName(x, C) === deck && keyOf(x) === key);
+      const same = S.sameDeck(m, C); // null while my deck is unknown and none of its cards seen: no record to give
+      const vs = same ? list.filter((x) => x !== m && !S.vsAI(x) && S.formatOf(x, C) === format && keyOf(x) === key && same(x)) : [];
       const r = S.records(vs, now);
       const stat = (label, x) => `<p class="stats"><span>${esc(label)}${esc(t('colon'))}<b>${wl(x)}</b>${count(x) >= MIN_SAMPLE ? ` · ${pct(x)}` : ''}</span></p>`;
       // Two blocks, so that no record reads as the other's. The player: my record against them, whatever they
@@ -197,7 +198,7 @@
       const player = met.length ? `<div class="player">${count(metRec) ? stat(t('ov_vs_player', { opp }), metRec) : ''}`
         + `<p class="muted">${esc(t(lastArch ? 'ov_last_arch' : 'ov_last', { arch: lastArch, when: S.ago(met[0].startedAt, I) }))}</p></div>` : '';
       // Their deck: its name heads my record against it with my deck, then my usual side against it.
-      const record = key === '?' ? '' : vs.some((x) => x.result)
+      const record = key === '?' || !same ? '' : vs.some((x) => x.result)
         ? `<div>${stat(key.startsWith('c:') ? t('ov_vs_colors', { colors: key.slice(2) }) : t('ov_vs_deck'), r.m)}<p class="muted">${esc(t('ov_with_deck', { deck }))}</p></div>`
         : `<p class="muted">${esc(t('ov_first_deck', { deck }))}</p>`;
       // Between two games of a Bo3: what I usually bring in and take out against this deck.

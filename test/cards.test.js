@@ -201,4 +201,20 @@ assert.equal(S.cardStats([m], C, m.updatedAt + 60e3).length, 0, 'the match in pl
   assert.deepEqual(bog, [], 'a land, basic or not, is never one of their cards');
 }
 
+// The matches played with the same deck: a known deck by its name, an unknown one by its cards (Fae is not Gates).
+{
+  const c = { notes: {}, decks: {}, t: (k) => k };
+  const mk = (id, extra) => ({ id, games: [], ...extra });
+  const cur = mk('cur', { mains: { 1: { 'Spellstutter Sprite': 4, 'Moon-Blessed Mage': 4, Island: 16 } } });
+  const fae = mk('fae', { mains: { 1: { 'Spellstutter Sprite': 4, 'Faerie Seer': 4, Island: 16 } } });
+  const drawnOnly = mk('drawn', { games: [{ drawn: { 'Spellstutter Sprite': ['1'], Island: ['2'] } }] });
+  const gates = mk('gates', { mains: { 1: { 'Prismatic Strands': 4, 'Lightning Bolt': 4, Island: 2, Plains: 6 } } });
+  const known = mk('known', { myDeck: { id: 'd1', name: 'Fae' }, mains: fae.mains });
+  const same = S.sameDeck(cur, c);
+  assert.deepEqual([fae, drawnOnly, gates, known, mk('empty')].map(same), [true, true, false, false, false],
+    'half the shorter list shared; basic lands never count; a known deck or no card is another deck');
+  assert.equal(S.sameDeck(mk('new'), c), null, 'no card of mine seen yet: nothing to tell the deck by');
+  assert.deepEqual([known, { ...known, id: 'k2' }, fae].map(S.sameDeck(known, c)), [true, true, false], 'a known deck by its name');
+}
+
 console.log('cards: ok');

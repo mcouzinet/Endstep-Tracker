@@ -1037,6 +1037,9 @@
   "side_needs_deck": {
     "message": "Wähle eines deiner Decks, um dein Siden zu sehen."
   },
+  "side_unknown_deck": {
+    "message": "In diesen Matches wurde kein Deck erkannt: Ordne sie ihrem Deck zu, um dein Siden zu sehen."
+  },
   "side_no_change": {
     "message": "keine Änderung"
   },

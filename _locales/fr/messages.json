@@ -1037,6 +1037,9 @@
   "side_needs_deck": {
     "message": "Choisis un de tes decks pour voir ton side."
   },
+  "side_unknown_deck": {
+    "message": "Aucun deck reconnu dans ces matchs : range-les sous leur deck pour voir ton side."
+  },
   "side_no_change": {
     "message": "aucun changement"
   },

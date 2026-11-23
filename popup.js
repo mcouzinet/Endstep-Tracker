@@ -41,7 +41,8 @@ function render(d) {
     const format = S.formatOf(live, C);
     const deck = S.deckName(live, C);
     const key = keyOf(live);
-    const vs = matches.filter((m) => m !== live && !S.vsAI(m) && S.formatOf(m, C) === format && S.deckName(m, C) === deck && keyOf(m) === key);
+    const same = S.sameDeck(live, C); // null while my deck is unknown and none of its cards seen: no record to give
+    const vs = same ? matches.filter((m) => m !== live && !S.vsAI(m) && S.formatOf(m, C) === format && keyOf(m) === key && same(m)) : [];
     const r = S.records(vs);
     const opp = S.opps(live).map((p) => p.name).join(', ') || '?';
     const game = live.games.length ? ` · ${t('game_n', { n: live.games[live.games.length - 1].n })}` : '';
@@ -54,7 +55,7 @@ function render(d) {
       <h2>${esc(t('popup_live', { opp }))}${S.pips(S.colorsOf(live), t)}<span class="muted">${esc(S.scoreText(live))}${esc(game)}</span></h2>
       <p class="arch">${a ? `<span class="tag">${esc(a)}</span>` : g ? `<span class="tag guess">${esc(g.name)}</span><span class="muted">${esc(t('recognized_pct', { p: Math.round(g.p * 100) }))}</span>` : `<span class="muted">${esc(t('popup_unknown_opp'))}</span>`}</p>
     </section>
-    ${key === '?' ? '' : `<section><h3>${esc(t('popup_vs_record', { deck }))}</h3>${vs.some((m) => m.result)
+    ${key === '?' || !same ? '' : `<section><h3>${esc(t('popup_vs_record', { deck }))}</h3>${vs.some((m) => m.result)
       ? `<dl class="stats">${stat(t('matches'), r.m)}</dl>` : `<p class="note">${esc(t('popup_first_time'))}</p>`}</section>`}${side}`;
   } else if (matches.length) {
     // A session leaves out the matches against the AI: with nothing else recorded, there is none to sum up.

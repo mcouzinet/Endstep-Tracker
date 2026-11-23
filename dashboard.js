@@ -1163,8 +1163,9 @@ function renderDrawer(s, stats, vs) {
     .map(([name, n]) => `<li>${cardLink(name)} <span class="muted">${esc(t('seen_in', { n, total: list.length }))}</span></li>`).join('');
   const where = s.deck !== null ? t('scope_deck', { deck: s.deck, format: s.format }) : s.format !== null ? t('scope_all_format', { format: s.format }) : t('scope_all');
   const ver = vs.list.find((x) => x.key === activeVersion(vs));
-  // My usual sideboarding here, with the deck in view: across decks it would mean nothing.
-  const side = s.deck === null ? `<p class="muted">${esc(t('side_needs_deck'))}</p>` : sidePlanBlock(S.sidePlan(list, C));
+  // My usual sideboarding here, with the deck in view: across decks it would mean nothing, and "Unknown" is any deck.
+  const side = s.deck === null ? `<p class="muted">${esc(t('side_needs_deck'))}</p>`
+    : s.deck === t('unknown') ? `<p class="muted">${esc(t('side_unknown_deck'))}</p>` : sidePlanBlock(S.sidePlan(list, C));
   // Whether that sideboarding works: game 1 against the games after it, in games. Shown once a game after side exists
   // (a Bo1 has none).
   const sr = S.sideRecords(list);
@@ -1589,10 +1590,11 @@ async function showTelemetry() {
 }
 
 // My side plan for the deck in view, one entry per opposing archetype that I sided against, the most met first: the
-// matchup panel's plan, over the matches the page shows (period, list version). Null without one deck in view.
+// matchup panel's plan, over the matches the page shows (period, list version). Null without one deck in view ("Unknown"
+// is any deck).
 function sidePlans() {
   const s = activeScope();
-  if (s.deck === null) return null;
+  if (s.deck === null || s.deck === t('unknown')) return null;
   const by = new Map();
   for (const m of scoped()) { const [key, , label] = oppKey(m); const e = by.get(key) || { label, list: [] }; e.list.push(m); by.set(key, e); }
   return { scope: s, plans: [...by.values()].sort((a, b) => b.list.length - a.list.length).map((e) => ({ label: e.label, plan: S.sidePlan(e.list, C) }))
@@ -1600,7 +1602,7 @@ function sidePlans() {
 }
 function sideReady() {
   const x = sidePlans();
-  if (!x) { toast(t('side_export_needs_deck')); return null; }
+  if (!x) { toast(t(activeScope().deck === t('unknown') ? 'side_unknown_deck' : 'side_export_needs_deck')); return null; }
   if (!x.plans.length) { toast(t('side_export_none')); return null; }
   return x;
 }

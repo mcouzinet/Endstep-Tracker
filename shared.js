@@ -606,6 +606,28 @@
     const lists = [d && d.cards, d && d.sideboard, d && (obj(c.decks)[d.id] || {}).commanders];
     return new Set(lists.flatMap((l) => Object.keys(deckCounts(l) || {})).map(canon));
   }
+  // The matches played with m's deck, as a test on another match. A deck by its name; a deck the tracker never caught
+  // ("Unknown": no lobby seen, no deck picked in the last hours) by its cards, or every unknown deck would share one
+  // record and one sideboarding (a Fae plan mixed with a Gates one). Two of them are one deck when at least half the cards of the
+  // shorter list are in the other. null while none of m's cards is known: nothing to tell its deck by.
+  function sameDeck(m, c) {
+    if (myDeck(m, c) || m.limitedDeck) { const name = deckName(m, c); return (x) => deckName(x, c) === name; }
+    const mine = playedCards(m, c);
+    if (!mine.size) return null;
+    return (x) => {
+      if (myDeck(x, c) || x.limitedDeck) return false;
+      const theirs = playedCards(x, c);
+      let both = 0;
+      for (const name of theirs) if (mine.has(name)) both++;
+      return theirs.size > 0 && both * 2 >= Math.min(mine.size, theirs.size);
+    };
+  }
+  // The cards of mine a match shows, basic lands aside: my main decks as the sideboarding listed them, what I drew and played.
+  function playedCards(m, c) {
+    const canon = canonOf(c);
+    const lists = [...Object.values(obj(m.mains)), ...(m.games || []).flatMap((g) => [g.drawn, g.played, g.board])];
+    return new Set(lists.flatMap((l) => Object.keys(l || {})).map(canon).filter((name) => !BASIC.test(name)));
+  }
   // My cards' results, counted in games (a card is drawn in a game, not in a match): the games where I drew it (in my
   // hand from turn 1 on, or played) against the games where it stayed in my library, and the games it was in my opening
   // hand. Drawn cards are recorded since 1.1 (g.drawn): older games count for the opening hand only.
@@ -739,7 +761,7 @@
     esc, obj, normalizeMatch, normalizeNote, normalizeDecks, normalizeMerges, normalizeMoves, scoreText, pips, ago,
     HISTORY_IMPORT_MS, importing, opps, ladders, ladderScore, ladderTitle, ladderChip, num, vsAI, historyPairs, fillFromHistory, mergeMatch, myAccount, metBefore, colorsOf, gRes, onPlay, firstGame, matchOnPlay, tally, count, MIN_SAMPLE, percent, pct, wl, isLive,
     myDeck, mergedInto, sitePool, deckName, deckIds, siteFormat, formatKey, formatLabel, formatOf, commanderOf, archetype, oppKey, metaFormat, recognize, sessions, lastSession, DAY_START_MS, dayOf, days, afterTwoLosses, lastPlayed, sessionOpen, records, sideRecords,
-    deckCounts, mainOf, deckNames, CARD_NAMES, savedCardNames, canonCounts, cardAliases, gameCards, sideChanges, sidePlan, sideLine, cardStats, theirPlays, theirCardStats, landNames, landRecords,
+    deckCounts, mainOf, deckNames, sameDeck, CARD_NAMES, savedCardNames, canonCounts, cardAliases, gameCards, sideChanges, sidePlan, sideLine, cardStats, theirPlays, theirCardStats, landNames, landRecords,
     loadI18n, browserI18n, translator, applyStored, loadStore, dropTipLinks, newsDue, hasSiteAccess, askSiteAccess, browserName, feedbackUrl, feedbackLink,
   };
   if (typeof module === 'object' && module.exports) module.exports = Shared;

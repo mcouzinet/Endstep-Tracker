@@ -5,6 +5,10 @@ Les releases sont numérotées **`X.Y`** et taguées `vX.Y` ; entre deux release
 
 ## Non publié
 
+### Corrigé
+
+- Avec un deck non reconnu, le side habituel et le bilan mélangeaient des decks différents.
+
 ## [1.9] (2026-11-21)
 
 ### Ajouté
