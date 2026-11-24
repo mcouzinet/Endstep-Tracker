@@ -5,6 +5,10 @@ Les releases sont numérotées **`X.Y`** et taguées `vX.Y` ; entre deux release
 
 ## Non publié
 
+### Ajouté
+
+- Synchro facultative entre appareils : menu Données, « Synchroniser mes appareils… », connexion par un code reçu par e-mail (serveur pas encore en ligne).
+
 ### Corrigé
 
 - Avec un deck non reconnu, le side habituel et le bilan mélangeaient des decks différents.

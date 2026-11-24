@@ -1339,5 +1339,116 @@
   },
   "deck_split_done": {
     "message": "Decks split"
+  },
+  "sync_menu": {
+    "message": "Sync my devices…"
+  },
+  "sync_title": {
+    "message": "Sync my devices"
+  },
+  "sync_intro": {
+    "message": "Find your matches on all your devices: sign in with the same e-mail address on each of them. Without an account, nothing leaves this browser."
+  },
+  "sync_privacy": {
+    "message": "Your matches, notes and decks are copied to the extension’s server, in France, and only serve you. You can delete everything there at any time."
+  },
+  "sync_email": {
+    "message": "E-mail address"
+  },
+  "sync_send_code": {
+    "message": "Send me a code"
+  },
+  "sync_code_sent": {
+    "message": "A 6-digit code was sent to {email}. It expires in 15 minutes."
+  },
+  "sync_code": {
+    "message": "Code"
+  },
+  "sync_sign_in": {
+    "message": "Sign in"
+  },
+  "sync_other_email": {
+    "message": "Use another address"
+  },
+  "sync_signed_in": {
+    "message": "Signed in as {email}."
+  },
+  "sync_now": {
+    "message": "Sync now"
+  },
+  "sync_running": {
+    "message": "Syncing…"
+  },
+  "sync_done": {
+    "message": "Synced {when}"
+  },
+  "sync_never": {
+    "message": "Not synced yet"
+  },
+  "sync_too_big_one": {
+    "message": "{n} match is too big to sync: it stays on this device."
+  },
+  "sync_too_big_other": {
+    "message": "{n} matches are too big to sync: they stay on this device."
+  },
+  "sync_devices": {
+    "message": "Devices"
+  },
+  "sync_this_device": {
+    "message": "this device"
+  },
+  "sync_seen": {
+    "message": "Last sync {when}"
+  },
+  "sync_remove": {
+    "message": "Remove"
+  },
+  "sync_sign_out": {
+    "message": "Sign out this device"
+  },
+  "sync_delete": {
+    "message": "Delete my account"
+  },
+  "sync_confirm_delete": {
+    "message": "Delete your account and everything on the server? Your matches stay on this device and on your other devices."
+  },
+  "sync_on": {
+    "message": "Signed in: your devices now share your matches."
+  },
+  "sync_off": {
+    "message": "Signed out: your matches stay on this device."
+  },
+  "sync_deleted": {
+    "message": "Account deleted: nothing is left on the server."
+  },
+  "confirm_clear_synced": {
+    "message": "Permanently delete all recorded matches? You are signed in: they will be deleted on all your devices too. Export a backup first."
+  },
+  "sync_err_email": {
+    "message": "This e-mail address is not valid."
+  },
+  "sync_err_code": {
+    "message": "Wrong code."
+  },
+  "sync_err_expired": {
+    "message": "This code has expired: ask for a new one."
+  },
+  "sync_err_slow": {
+    "message": "Too many tries: wait a while before trying again."
+  },
+  "sync_err_mail": {
+    "message": "The e-mail could not be sent: try again later."
+  },
+  "sync_err_network": {
+    "message": "No connection to the server."
+  },
+  "sync_err_full": {
+    "message": "Your account is full (50 MB)."
+  },
+  "sync_err_signed_out": {
+    "message": "This device was signed out: sign in again to sync it."
+  },
+  "sync_err_server": {
+    "message": "The sync failed: try again later."
   }
 }

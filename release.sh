@@ -12,7 +12,7 @@ suffix=$([ "$target" = chrome ] || echo "-$target")
 out="$PWD/dist/endstep-tracker-$v$suffix.zip"
 mkdir -p dist && rm -f "$out"
 if [ "$target" = safari ]; then stage="$PWD/dist/safari"; rm -rf "$stage"; mkdir -p "$stage"; else stage=$(mktemp -d); fi
-cp -R manifest.json background.js telemetry.js hook.js tracker.js content.js dashboard.js meta.js shared.js theme.css popup.html popup.js overlay.js _locales "$stage"/
+cp -R manifest.json background.js telemetry.js sync.js hook.js tracker.js content.js dashboard.js meta.js shared.js theme.css popup.html popup.js overlay.js _locales "$stage"/
 mkdir "$stage/icons" && cp icons/*.png "$stage/icons/"
 [ "$target" = safari ] || rm "$stage/icons/icon-1024.png"
 cp dashboard.html "$stage/"
@@ -27,7 +27,7 @@ if [ "$target" = firefox ]; then
   node -e '
     const fs = require("fs"), p = process.argv[1], m = JSON.parse(fs.readFileSync(p, "utf8"));
     delete m.minimum_chrome_version;
-    m.background = { scripts: ["telemetry.js", "background.js"] };
+    m.background = { scripts: ["telemetry.js", "shared.js", "sync.js", "background.js"] };
     m.browser_specific_settings = { gecko: { id: "endstep-tracker@mcouzinet.github.io", strict_min_version: "143.0", data_collection_permissions: { required: ["none"], optional: ["technicalAndInteraction"] } }, gecko_android: { strict_min_version: "143.0" } }; // 143 for storage.getKeys
     fs.writeFileSync(p, JSON.stringify(m, null, 2) + "\n");
   ' "$stage/manifest.json"

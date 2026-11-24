@@ -1339,5 +1339,116 @@
   },
   "deck_split_done": {
     "message": "Deck separati"
+  },
+  "sync_menu": {
+    "message": "Sincronizza i miei dispositivi…"
+  },
+  "sync_title": {
+    "message": "Sincronizza i miei dispositivi"
+  },
+  "sync_intro": {
+    "message": "Ritrova i tuoi match su tutti i tuoi dispositivi: accedi con lo stesso indirizzo e-mail su ognuno. Senza account, nulla lascia questo browser."
+  },
+  "sync_privacy": {
+    "message": "I tuoi match, note e deck vengono copiati sul server dell’estensione, in Francia, e servono solo a te. Puoi eliminare tutto in qualsiasi momento."
+  },
+  "sync_email": {
+    "message": "Indirizzo e-mail"
+  },
+  "sync_send_code": {
+    "message": "Ricevi un codice"
+  },
+  "sync_code_sent": {
+    "message": "Un codice di 6 cifre è stato inviato a {email}. Scade tra 15 minuti."
+  },
+  "sync_code": {
+    "message": "Codice"
+  },
+  "sync_sign_in": {
+    "message": "Accedi"
+  },
+  "sync_other_email": {
+    "message": "Usa un altro indirizzo"
+  },
+  "sync_signed_in": {
+    "message": "Accesso effettuato come {email}."
+  },
+  "sync_now": {
+    "message": "Sincronizza ora"
+  },
+  "sync_running": {
+    "message": "Sincronizzazione…"
+  },
+  "sync_done": {
+    "message": "Sincronizzato {when}"
+  },
+  "sync_never": {
+    "message": "Non ancora sincronizzato"
+  },
+  "sync_too_big_one": {
+    "message": "{n} match è troppo grande da sincronizzare: resta su questo dispositivo."
+  },
+  "sync_too_big_other": {
+    "message": "{n} match sono troppo grandi da sincronizzare: restano su questo dispositivo."
+  },
+  "sync_devices": {
+    "message": "Dispositivi"
+  },
+  "sync_this_device": {
+    "message": "questo dispositivo"
+  },
+  "sync_seen": {
+    "message": "Ultima sincronizzazione {when}"
+  },
+  "sync_remove": {
+    "message": "Rimuovi"
+  },
+  "sync_sign_out": {
+    "message": "Disconnetti questo dispositivo"
+  },
+  "sync_delete": {
+    "message": "Elimina il mio account"
+  },
+  "sync_confirm_delete": {
+    "message": "Eliminare il tuo account e tutto ciò che è sul server? I tuoi match restano su questo dispositivo e sugli altri tuoi dispositivi."
+  },
+  "sync_on": {
+    "message": "Accesso effettuato: i tuoi dispositivi ora condividono i tuoi match."
+  },
+  "sync_off": {
+    "message": "Disconnesso: i tuoi match restano su questo dispositivo."
+  },
+  "sync_deleted": {
+    "message": "Account eliminato: sul server non resta più nulla."
+  },
+  "confirm_clear_synced": {
+    "message": "Eliminare definitivamente tutti i match registrati? Hai effettuato l’accesso: verranno eliminati anche su tutti i tuoi dispositivi. Prima esporta un backup."
+  },
+  "sync_err_email": {
+    "message": "Questo indirizzo e-mail non è valido."
+  },
+  "sync_err_code": {
+    "message": "Codice errato."
+  },
+  "sync_err_expired": {
+    "message": "Questo codice è scaduto: richiedine uno nuovo."
+  },
+  "sync_err_slow": {
+    "message": "Troppi tentativi: aspetta un po’ prima di riprovare."
+  },
+  "sync_err_mail": {
+    "message": "Non è stato possibile inviare l’e-mail: riprova più tardi."
+  },
+  "sync_err_network": {
+    "message": "Nessuna connessione al server."
+  },
+  "sync_err_full": {
+    "message": "Il tuo account è pieno (50 MB)."
+  },
+  "sync_err_signed_out": {
+    "message": "Questo dispositivo è stato disconnesso: accedi di nuovo per sincronizzarlo."
+  },
+  "sync_err_server": {
+    "message": "La sincronizzazione non è riuscita: riprova più tardi."
   }
 }

@@ -1339,5 +1339,116 @@
   },
   "deck_split_done": {
     "message": "Decks separados"
+  },
+  "sync_menu": {
+    "message": "Sincronizar os meus dispositivos…"
+  },
+  "sync_title": {
+    "message": "Sincronizar os meus dispositivos"
+  },
+  "sync_intro": {
+    "message": "Encontre as suas partidas em todos os seus dispositivos: inicie sessão com o mesmo endereço de e-mail em cada um. Sem conta, nada sai deste navegador."
+  },
+  "sync_privacy": {
+    "message": "As suas partidas, notas e decks são copiados para o servidor da extensão, em França, e só servem para si. Pode apagar tudo lá a qualquer momento."
+  },
+  "sync_email": {
+    "message": "Endereço de e-mail"
+  },
+  "sync_send_code": {
+    "message": "Receber um código"
+  },
+  "sync_code_sent": {
+    "message": "Foi enviado um código de 6 dígitos para {email}. Expira dentro de 15 minutos."
+  },
+  "sync_code": {
+    "message": "Código"
+  },
+  "sync_sign_in": {
+    "message": "Iniciar sessão"
+  },
+  "sync_other_email": {
+    "message": "Usar outro endereço"
+  },
+  "sync_signed_in": {
+    "message": "Sessão iniciada como {email}."
+  },
+  "sync_now": {
+    "message": "Sincronizar agora"
+  },
+  "sync_running": {
+    "message": "A sincronizar…"
+  },
+  "sync_done": {
+    "message": "Sincronizado {when}"
+  },
+  "sync_never": {
+    "message": "Ainda não sincronizado"
+  },
+  "sync_too_big_one": {
+    "message": "{n} partida é demasiado grande para sincronizar: fica neste dispositivo."
+  },
+  "sync_too_big_other": {
+    "message": "{n} partidas são demasiado grandes para sincronizar: ficam neste dispositivo."
+  },
+  "sync_devices": {
+    "message": "Dispositivos"
+  },
+  "sync_this_device": {
+    "message": "este dispositivo"
+  },
+  "sync_seen": {
+    "message": "Última sincronização {when}"
+  },
+  "sync_remove": {
+    "message": "Remover"
+  },
+  "sync_sign_out": {
+    "message": "Terminar sessão neste dispositivo"
+  },
+  "sync_delete": {
+    "message": "Eliminar a minha conta"
+  },
+  "sync_confirm_delete": {
+    "message": "Eliminar a sua conta e tudo o que está no servidor? As suas partidas ficam neste dispositivo e nos seus outros dispositivos."
+  },
+  "sync_on": {
+    "message": "Sessão iniciada: os seus dispositivos partilham agora as suas partidas."
+  },
+  "sync_off": {
+    "message": "Sessão terminada: as suas partidas ficam neste dispositivo."
+  },
+  "sync_deleted": {
+    "message": "Conta eliminada: já não resta nada no servidor."
+  },
+  "confirm_clear_synced": {
+    "message": "Apagar de vez todas as partidas registadas? Tem a sessão iniciada: também serão apagadas em todos os seus dispositivos. Exporte uma cópia de segurança antes."
+  },
+  "sync_err_email": {
+    "message": "Este endereço de e-mail não é válido."
+  },
+  "sync_err_code": {
+    "message": "Código incorreto."
+  },
+  "sync_err_expired": {
+    "message": "Este código expirou: peça um novo."
+  },
+  "sync_err_slow": {
+    "message": "Demasiadas tentativas: espere um pouco antes de tentar novamente."
+  },
+  "sync_err_mail": {
+    "message": "Não foi possível enviar o e-mail: tente mais tarde."
+  },
+  "sync_err_network": {
+    "message": "Sem ligação ao servidor."
+  },
+  "sync_err_full": {
+    "message": "A sua conta está cheia (50 MB)."
+  },
+  "sync_err_signed_out": {
+    "message": "Este dispositivo terminou a sessão: inicie sessão novamente para o sincronizar."
+  },
+  "sync_err_server": {
+    "message": "A sincronização falhou: tente mais tarde."
   }
 }

@@ -22,6 +22,7 @@
 		2AC0DEE13077F5EE008498E1 /* popup.js in Resources */ = {isa = PBXBuildFile; fileRef = 2AC0DED23077F5EE008498E1 /* popup.js */; };
 		2AC0DEE23077F5EE008498E1 /* background.js in Resources */ = {isa = PBXBuildFile; fileRef = 2AC0DED33077F5EE008498E1 /* background.js */; };
 		2AC0DEEF3077F5EE008498E1 /* telemetry.js in Resources */ = {isa = PBXBuildFile; fileRef = 2AC0DEF03077F5EE008498E1 /* telemetry.js */; };
+		74262FB264AB0B837605CECC /* sync.js in Resources */ = {isa = PBXBuildFile; fileRef = 8AE86FCCD6D9778755DFFBCC /* sync.js */; };
 		2AC0DEE33077F5EE008498E1 /* hook.js in Resources */ = {isa = PBXBuildFile; fileRef = 2AC0DED43077F5EE008498E1 /* hook.js */; };
 		2AC0DEE43077F5EE008498E1 /* popup.html in Resources */ = {isa = PBXBuildFile; fileRef = 2AC0DED53077F5EE008498E1 /* popup.html */; };
 		2AC0DEE53077F5EE008498E1 /* overlay.js in Resources */ = {isa = PBXBuildFile; fileRef = 2AC0DED63077F5EE008498E1 /* overlay.js */; };
@@ -77,6 +78,7 @@
 		2AC0DED23077F5EE008498E1 /* popup.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = popup.js; path = ../../../dist/safari/popup.js; sourceTree = "<group>"; };
 		2AC0DED33077F5EE008498E1 /* background.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = background.js; path = ../../../dist/safari/background.js; sourceTree = "<group>"; };
 		2AC0DEF03077F5EE008498E1 /* telemetry.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = telemetry.js; path = ../../../dist/safari/telemetry.js; sourceTree = "<group>"; };
+		8AE86FCCD6D9778755DFFBCC /* sync.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = sync.js; path = ../../../dist/safari/sync.js; sourceTree = "<group>"; };
 		2AC0DED43077F5EE008498E1 /* hook.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = hook.js; path = ../../../dist/safari/hook.js; sourceTree = "<group>"; };
 		2AC0DED53077F5EE008498E1 /* popup.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; name = popup.html; path = ../../../dist/safari/popup.html; sourceTree = "<group>"; };
 		2AC0DED63077F5EE008498E1 /* overlay.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = overlay.js; path = ../../../dist/safari/overlay.js; sourceTree = "<group>"; };
@@ -165,6 +167,7 @@
 				2AC0DED23077F5EE008498E1 /* popup.js */,
 				2AC0DED33077F5EE008498E1 /* background.js */,
 				2AC0DEF03077F5EE008498E1 /* telemetry.js */,
+				8AE86FCCD6D9778755DFFBCC /* sync.js */,
 				2AC0DED43077F5EE008498E1 /* hook.js */,
 				2AC0DED53077F5EE008498E1 /* popup.html */,
 				2AC0DED63077F5EE008498E1 /* overlay.js */,
@@ -285,6 +288,7 @@
 				2AC0DEED3077F5EE008498E1 /* shared.js in Resources */,
 				2AC0DEE23077F5EE008498E1 /* background.js in Resources */,
 				2AC0DEEF3077F5EE008498E1 /* telemetry.js in Resources */,
+				74262FB264AB0B837605CECC /* sync.js in Resources */,
 				2AC0DEE13077F5EE008498E1 /* popup.js in Resources */,
 				2AC0DEEA3077F5EE008498E1 /* _locales in Resources */,
 				2AC0DEE33077F5EE008498E1 /* hook.js in Resources */,

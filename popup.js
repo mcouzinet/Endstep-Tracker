@@ -86,6 +86,7 @@ function render(d) {
   const access = async () => { $('#access').hidden = await S.hasSiteAccess(); };
   access();
   $('#access-btn').addEventListener('click', () => S.askSiteAccess().then(access));
+  chrome.runtime.sendMessage({ sync: 'soon' }).catch(() => {}); // signed in: what other devices played (background.js)
   const d = await load();
   render(d);
   document.body.classList.remove('loading');

@@ -1818,8 +1818,9 @@ const ACTIONS = {
   },
   feedback: () => chrome.tabs.create({ url: S.feedbackLink(I18N.locale) }),
   access: () => S.askSiteAccess().then(checkAccess),
+  sync: () => openSync(),
   clear: async () => {
-    if (!confirm(t('confirm_clear'))) return;
+    if (!confirm(t(signedIn() ? 'confirm_clear_synced' : 'confirm_clear'))) return; // signed in, the deletions reach every device
     const all = await chrome.storage.local.get(null);
     const prefixes = ['match:', 'note:', 'dec:', 'plan:' /* the side plans typed by hand before 1.0 */, ...(addon ? addon.prefixes : [])];
     await chrome.storage.local.remove(Object.keys(all).filter((k) => k === 'deletedMatches' || k === 'deckMerges' || k === 'formatMoves' || prefixes.some((p) => k.startsWith(p)))); // all gone: an import brings everything back
@@ -2174,6 +2175,138 @@ document.addEventListener('focusout', (e) => {
 });
 document.addEventListener('selectionchange', () => { if (pending) flushPending(); });
 addEventListener('scroll', hidePreview, { passive: true });
+// --- the optional sync (2.0): sync.js, run by background.js; here, the account and what the sync is doing ---
+const Sync = self.EndstepSync.create({ storage: chrome.storage.local, fetch: (...a) => fetch(...a), S });
+let syncAcct = null; // storage's `sync`: { token, email, device, at, running, error, tooBig }, or { email, error } once signed out by the server
+let syncStep = null; // { email } while the code mailed there is awaited
+let syncDevices = null; // the account's devices, read when the window opens
+let syncMsg = ''; // the last action's error, in the window
+const signedIn = () => !!(syncAcct && syncAcct.token);
+const SYNC_ERRORS = { email: 'sync_err_email', code_wrong: 'sync_err_code', code_expired: 'sync_err_expired', slow_down: 'sync_err_slow',
+  mail: 'sync_err_mail', network: 'sync_err_network', account_full: 'sync_err_full', signed_out: 'sync_err_signed_out' };
+const syncError = (code) => t(SYNC_ERRORS[code] || 'sync_err_server');
+const syncRunning = () => !!(syncAcct && syncAcct.running && Date.now() - syncAcct.running < 2 * 60e3); // older: its worker died
+function syncStatus() {
+  if (syncRunning()) return { text: t('sync_running') };
+  if (syncAcct.error) return { text: syncError(syncAcct.error), error: true };
+  return { text: syncAcct.at ? t('sync_done', { when: S.ago(syncAcct.at, I18N) }) : t('sync_never') };
+}
+// Under the menu's line: when the last sync was, or that it failed.
+function renderSyncSub() {
+  const el = $('#sync-sub');
+  el.hidden = !signedIn();
+  if (!signedIn()) return;
+  const st = syncStatus();
+  el.textContent = st.text;
+  el.classList.toggle('error', !!st.error);
+}
+function renderSync() {
+  const field = (name, label, attrs) => `<label class="field">${esc(label)}<input name="${name}" ${attrs}></label>`;
+  const msg = syncMsg ? `<p class="err" role="alert">${esc(syncMsg)}</p>` : '';
+  let html;
+  if (signedIn()) {
+    const st = syncStatus();
+    const devices = syncDevices ? `<section><h3>${esc(t('sync_devices'))}</h3><ul class="sync-devices">${syncDevices.map((d) => `<li><span>${esc(d.name)}${d.current ? ` <span class="tag">${esc(t('sync_this_device'))}</span>` : ''}<small>${esc(t('sync_seen', { when: S.ago(d.seen, I18N) }))}</small></span>${
+      d.current ? '' : `<button class="link" data-sync="remove" data-id="${esc(d.id)}">${esc(t('sync_remove'))}</button>`}</li>`).join('')}</ul></section>` : '';
+    html = `<p>${esc(t('sync_signed_in', { email: syncAcct.email }))}</p>
+      <div class="row"><button class="btn primary" data-sync="now" ${syncRunning() ? 'disabled' : ''}>${esc(t('sync_now'))}</button><span class="${st.error ? 'err' : 'muted'}" role="status">${esc(st.text)}</span></div>
+      ${syncAcct.tooBig ? `<p class="small">${esc(tn('sync_too_big', syncAcct.tooBig))}</p>` : ''}${msg}${devices}
+      <div class="row sync-foot"><button class="link" data-sync="out">${esc(t('sync_sign_out'))}</button><button class="btn-text" data-sync="delete"><svg class="i"><use href="#i-trash"/></svg>${esc(t('sync_delete'))}</button></div>`;
+  } else if (syncStep) {
+    html = `<p>${esc(t('sync_code_sent', { email: syncStep.email }))}</p>
+      <form data-sync-form="code">${field('code', t('sync_code'), 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9 ]{6,7}" required')}${msg}
+      <div class="row"><button class="btn primary">${esc(t('sync_sign_in'))}</button><button type="button" class="link" data-sync="back">${esc(t('sync_other_email'))}</button></div></form>`;
+  } else {
+    html = `${syncAcct && syncAcct.error === 'signed_out' ? `<p class="err">${esc(t('sync_err_signed_out'))}</p>` : ''}
+      <p>${esc(t('sync_intro'))}</p><p class="small">${esc(t('sync_privacy'))}</p>
+      <form data-sync-form="email">${field('email', t('sync_email'), `type="email" autocomplete="email" required value="${esc((syncAcct && syncAcct.email) || '')}"`)}${msg}
+      <div class="row"><button class="btn primary">${esc(t('sync_send_code'))}</button></div></form>`;
+  }
+  $('#sync-body').innerHTML = html;
+}
+async function loadDevices() {
+  try { syncDevices = await Sync.devices(); } catch (e) { syncDevices = null; syncMsg = syncError(e.code); }
+  if ($('#sync').open) renderSync();
+}
+async function openSync() {
+  syncMsg = '';
+  syncAcct = (await chrome.storage.local.get('sync')).sync || null;
+  renderSync();
+  $('#sync').showModal();
+  const input = $('#sync input');
+  if (input) input.focus();
+  if (signedIn()) { loadDevices(); syncSoon(); }
+}
+const syncSoon = () => { if (signedIn()) chrome.runtime.sendMessage({ sync: 'soon' }).catch(() => {}); };
+$('#sync').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  form.querySelector('button.primary').disabled = true;
+  syncMsg = '';
+  try {
+    if (form.dataset.syncForm === 'email') {
+      const email = form.email.value.trim();
+      await Sync.start(email, locale === 'fr' ? 'fr' : 'en');
+      syncStep = { email };
+    } else {
+      await Sync.verify(syncStep.email, form.code.value.replace(/\s/g, ''), self.EndstepSync.deviceName(navigator, chrome.runtime.getManifest(), S));
+      syncStep = null;
+      syncAcct = (await chrome.storage.local.get('sync')).sync || null;
+      toast(t('sync_on'));
+      chrome.runtime.sendMessage({ sync: 'now' }).catch(() => {});
+      loadDevices();
+    }
+  } catch (err) { syncMsg = syncError(err.code); }
+  renderSync();
+  const input = $('#sync input');
+  if (input) input.focus();
+});
+$('#sync').addEventListener('click', async (e) => {
+  if (e.target === $('#sync')) { $('#sync').close(); return; } // the backdrop
+  const b = e.target.closest('[data-sync]');
+  if (!b) return;
+  const act = b.dataset.sync;
+  if (act === 'close') { $('#sync').close(); return; }
+  if (act === 'back') { syncStep = null; syncMsg = ''; renderSync(); $('#sync input').focus(); return; }
+  syncMsg = '';
+  b.disabled = true;
+  try {
+    if (act === 'now') {
+      const r = await chrome.runtime.sendMessage({ sync: 'now' });
+      if (r && r.error) syncMsg = syncError(r.error);
+      loadDevices();
+    } else if (act === 'remove') {
+      await Sync.removeDevice(b.dataset.id);
+      await loadDevices();
+    } else if (act === 'out') {
+      await Sync.signOut();
+      syncAcct = null;
+      syncDevices = null;
+      toast(t('sync_off'));
+    } else if (act === 'delete') {
+      if (!confirm(t('sync_confirm_delete'))) { b.disabled = false; return; }
+      await Sync.deleteAccount();
+      syncAcct = null;
+      syncDevices = null;
+      toast(t('sync_deleted'));
+    }
+  } catch (err) { syncMsg = syncError(err.code); }
+  renderSync();
+  renderSyncSub();
+});
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !changes.sync) return;
+  const was = signedIn();
+  syncAcct = changes.sync.newValue || null;
+  renderSyncSub();
+  // The form being typed in stays as it is; the state of a signed-in sync, or a sign-out from elsewhere, shows at once.
+  if ($('#sync').open && (signedIn() || was)) { if (!signedIn()) syncDevices = null; renderSync(); }
+});
+// Signed in, what the other devices played comes in while this page is open: when it shows again, and every 5 minutes.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncSoon(); });
+setInterval(() => { if (!document.hidden) syncSoon(); }, 5 * 60e3);
+setInterval(renderSyncSub, 60e3); // "2 minutes ago" kept true
+
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
   const mine = Object.fromEntries(Object.entries(changes).filter(([k]) => /^((match|note|dec):|decks$|deckMerges$|formatMoves$|meta$)/.test(k)));
@@ -2196,4 +2329,7 @@ setInterval(renderHeader, 60e3); // keep "il y a…" and the live pill fresh
   // } dev-only
   await load();
   checkAccess();
+  syncAcct = (await chrome.storage.local.get('sync')).sync || null;
+  renderSyncSub();
+  syncSoon();
 })();

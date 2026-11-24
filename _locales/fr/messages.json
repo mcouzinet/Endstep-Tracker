@@ -1339,5 +1339,116 @@
   },
   "deck_split_done": {
     "message": "Decks séparés"
+  },
+  "sync_menu": {
+    "message": "Synchroniser mes appareils…"
+  },
+  "sync_title": {
+    "message": "Synchroniser mes appareils"
+  },
+  "sync_intro": {
+    "message": "Retrouve tes matchs sur tous tes appareils : connecte-toi avec la même adresse e-mail sur chacun. Sans compte, rien ne quitte ce navigateur."
+  },
+  "sync_privacy": {
+    "message": "Tes matchs, notes et decks sont copiés sur le serveur de l’extension, en France, et ne servent qu’à toi. Tu peux tout y effacer à tout moment."
+  },
+  "sync_email": {
+    "message": "Adresse e-mail"
+  },
+  "sync_send_code": {
+    "message": "Recevoir un code"
+  },
+  "sync_code_sent": {
+    "message": "Un code à 6 chiffres a été envoyé à {email}. Il expire dans 15 minutes."
+  },
+  "sync_code": {
+    "message": "Code"
+  },
+  "sync_sign_in": {
+    "message": "Se connecter"
+  },
+  "sync_other_email": {
+    "message": "Utiliser une autre adresse"
+  },
+  "sync_signed_in": {
+    "message": "Compte : {email}."
+  },
+  "sync_now": {
+    "message": "Synchroniser maintenant"
+  },
+  "sync_running": {
+    "message": "Synchronisation…"
+  },
+  "sync_done": {
+    "message": "Synchronisé {when}"
+  },
+  "sync_never": {
+    "message": "Pas encore synchronisé"
+  },
+  "sync_too_big_one": {
+    "message": "{n} match est trop gros pour la synchro : il reste sur cet appareil."
+  },
+  "sync_too_big_other": {
+    "message": "{n} matchs sont trop gros pour la synchro : ils restent sur cet appareil."
+  },
+  "sync_devices": {
+    "message": "Appareils"
+  },
+  "sync_this_device": {
+    "message": "cet appareil"
+  },
+  "sync_seen": {
+    "message": "Dernière synchro {when}"
+  },
+  "sync_remove": {
+    "message": "Retirer"
+  },
+  "sync_sign_out": {
+    "message": "Déconnecter cet appareil"
+  },
+  "sync_delete": {
+    "message": "Supprimer mon compte"
+  },
+  "sync_confirm_delete": {
+    "message": "Supprimer ton compte et tout ce qui est sur le serveur ? Tes matchs restent sur cet appareil et sur tes autres appareils."
+  },
+  "sync_on": {
+    "message": "Connexion réussie : tes appareils partagent maintenant tes matchs."
+  },
+  "sync_off": {
+    "message": "Déconnexion faite : tes matchs restent sur cet appareil."
+  },
+  "sync_deleted": {
+    "message": "Compte supprimé : plus rien n’est sur le serveur."
+  },
+  "confirm_clear_synced": {
+    "message": "Supprimer définitivement tous les matchs enregistrés ? Ton compte est synchronisé : ils seront aussi supprimés sur tous tes appareils. Pense à exporter une sauvegarde avant."
+  },
+  "sync_err_email": {
+    "message": "Cette adresse e-mail n’est pas valide."
+  },
+  "sync_err_code": {
+    "message": "Code incorrect."
+  },
+  "sync_err_expired": {
+    "message": "Ce code a expiré : demande-en un autre."
+  },
+  "sync_err_slow": {
+    "message": "Trop d’essais : attends un peu avant de réessayer."
+  },
+  "sync_err_mail": {
+    "message": "L’e-mail n’a pas pu partir : réessaie plus tard."
+  },
+  "sync_err_network": {
+    "message": "Pas de connexion au serveur."
+  },
+  "sync_err_full": {
+    "message": "Ton compte est plein (50 Mo)."
+  },
+  "sync_err_signed_out": {
+    "message": "Cet appareil a été déconnecté : reconnecte-toi pour le synchroniser."
+  },
+  "sync_err_server": {
+    "message": "La synchro a échoué : réessaie plus tard."
   }
 }

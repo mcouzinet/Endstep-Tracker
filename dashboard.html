@@ -58,6 +58,26 @@
     .deck-tools .link { color: var(--ink-3); } /* always there under a deck: quiet until needed */
     .deck-tools .link:hover { color: var(--gold-hi); }
     .menu-version { margin: 4px 10px 2px; font-size: 11px; } /* which build is loaded, at a glance */
+    .menu-sub { display: block; font-size: 11px; color: var(--ink-3); }
+    .menu-sub.error { color: var(--danger); }
+    /* The sync's window: sign in with a code, then the state of the sync and the devices */
+    .sync { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 18px 20px 20px; border: 1px solid var(--line-strong); border-radius: var(--radius);
+      background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop); }
+    .sync::backdrop { background: rgb(0 0 0 / .6); }
+    .sync header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .sync h2 { font-size: 17px; font-weight: 650; }
+    .sync h3 { margin-bottom: 4px; font-size: 14px; font-weight: 650; }
+    .sync-body, .sync form { display: grid; gap: 14px; }
+    .sync p { color: var(--ink-2); line-height: 1.5; }
+    .sync p.small { font-size: 13px; color: var(--ink-3); }
+    .sync .err { color: var(--danger); }
+    .sync .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px 14px; }
+    .sync input[name="code"] { font-size: 20px; letter-spacing: .35em; font-variant-numeric: tabular-nums; }
+    .sync button:disabled { opacity: .6; cursor: progress; }
+    .sync-devices { list-style: none; margin: 0; padding: 0; }
+    .sync-devices li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+    .sync-devices small { display: block; font-size: 12px; color: var(--ink-3); }
+    .sync .row.sync-foot { justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--line); }
 
     /* ---- filters ---- */
     .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-bottom: 20px; }
@@ -512,6 +532,7 @@
     <symbol id="i-more" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></symbol>
     <symbol id="i-table" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M4 14.5h16M10 10v9"/></symbol>
+    <symbol id="i-devices" viewBox="0 0 24 24"><rect x="2.5" y="5" width="13" height="9.5" rx="1.5"/><path d="M1.5 18h11"/><rect x="16" y="8.5" width="5.5" height="10.5" rx="1.2"/></symbol>
     <symbol id="i-history" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9M4.5 4.5V9H9M12 8v4.5l3 2"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5m0 0L7.5 9.5M12 5l4.5 4.5M5 20h14"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2m-7 0 1 12h8l1-12M10.5 11v5m3-5v5"/></symbol>
@@ -544,6 +565,8 @@
       <button id="data-btn" class="btn" popovertarget="data-menu" data-i18n-attr="title:data_menu"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg><span class="vh" data-i18n="data_menu"></span></button>
       </div>
       <div id="data-menu" class="menu" popover>
+        <button data-action="sync"><svg class="i"><use href="#i-devices"/></svg><span><span data-i18n="sync_menu"></span><small id="sync-sub" class="menu-sub" hidden></small></span></button>
+        <hr>
         <button data-action="export-json"><svg class="i"><use href="#i-download"/></svg><span data-i18n="export_json"></span></button>
         <button data-action="export-csv"><svg class="i"><use href="#i-table"/></svg><span data-i18n="export_csv"></span></button>
         <button data-action="share-stats"><svg class="i"><use href="#i-image"/></svg><span data-i18n="share_stats"></span></button>
@@ -664,6 +687,10 @@
   </main>
 
   <aside id="drawer" class="drawer" hidden aria-labelledby="drawer-title"></aside>
+  <dialog id="sync" class="sync" aria-labelledby="sync-title">
+    <header><h2 id="sync-title" data-i18n="sync_title"></h2><button class="icon-btn" data-sync="close" data-i18n-attr="title:drawer_close,aria-label:drawer_close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
+    <div id="sync-body" class="sync-body"></div>
+  </dialog>
   <datalist id="archetypes"></datalist>
   <div id="preview" class="preview" hidden></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -671,6 +698,7 @@
   <script src="tracker.js"></script>
   <script src="meta.js"></script>
   <script src="shared.js"></script>
+  <script src="sync.js"></script>
   <script src="dashboard.js"></script>
 <div id="info-pop" class="info-pop" popover="manual" aria-live="polite"></div>
 </body>

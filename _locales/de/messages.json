@@ -1339,5 +1339,116 @@
   },
   "deck_split_done": {
     "message": "Decks getrennt"
+  },
+  "sync_menu": {
+    "message": "Meine Geräte synchronisieren…"
+  },
+  "sync_title": {
+    "message": "Meine Geräte synchronisieren"
+  },
+  "sync_intro": {
+    "message": "Finde deine Matches auf all deinen Geräten: Melde dich auf jedem mit derselben E-Mail-Adresse an. Ohne Konto verlässt nichts diesen Browser."
+  },
+  "sync_privacy": {
+    "message": "Deine Matches, Notizen und Decks werden auf den Server der Erweiterung in Frankreich kopiert und dienen nur dir. Du kannst dort jederzeit alles löschen."
+  },
+  "sync_email": {
+    "message": "E-Mail-Adresse"
+  },
+  "sync_send_code": {
+    "message": "Code senden"
+  },
+  "sync_code_sent": {
+    "message": "Ein 6-stelliger Code wurde an {email} gesendet. Er läuft in 15 Minuten ab."
+  },
+  "sync_code": {
+    "message": "Code"
+  },
+  "sync_sign_in": {
+    "message": "Anmelden"
+  },
+  "sync_other_email": {
+    "message": "Andere Adresse verwenden"
+  },
+  "sync_signed_in": {
+    "message": "Angemeldet als {email}."
+  },
+  "sync_now": {
+    "message": "Jetzt synchronisieren"
+  },
+  "sync_running": {
+    "message": "Synchronisiere…"
+  },
+  "sync_done": {
+    "message": "Synchronisiert {when}"
+  },
+  "sync_never": {
+    "message": "Noch nicht synchronisiert"
+  },
+  "sync_too_big_one": {
+    "message": "{n} Match ist zu groß für die Synchronisierung: Es bleibt auf diesem Gerät."
+  },
+  "sync_too_big_other": {
+    "message": "{n} Matches sind zu groß für die Synchronisierung: Sie bleiben auf diesem Gerät."
+  },
+  "sync_devices": {
+    "message": "Geräte"
+  },
+  "sync_this_device": {
+    "message": "dieses Gerät"
+  },
+  "sync_seen": {
+    "message": "Letzte Synchronisierung {when}"
+  },
+  "sync_remove": {
+    "message": "Entfernen"
+  },
+  "sync_sign_out": {
+    "message": "Dieses Gerät abmelden"
+  },
+  "sync_delete": {
+    "message": "Mein Konto löschen"
+  },
+  "sync_confirm_delete": {
+    "message": "Dein Konto und alles auf dem Server löschen? Deine Matches bleiben auf diesem Gerät und auf deinen anderen Geräten."
+  },
+  "sync_on": {
+    "message": "Angemeldet: Deine Geräte teilen jetzt deine Matches."
+  },
+  "sync_off": {
+    "message": "Abgemeldet: Deine Matches bleiben auf diesem Gerät."
+  },
+  "sync_deleted": {
+    "message": "Konto gelöscht: Auf dem Server ist nichts mehr."
+  },
+  "confirm_clear_synced": {
+    "message": "Alle aufgezeichneten Matches endgültig löschen? Du bist angemeldet: Sie werden auch auf all deinen Geräten gelöscht. Exportiere vorher ein Backup."
+  },
+  "sync_err_email": {
+    "message": "Diese E-Mail-Adresse ist ungültig."
+  },
+  "sync_err_code": {
+    "message": "Falscher Code."
+  },
+  "sync_err_expired": {
+    "message": "Dieser Code ist abgelaufen: Fordere einen neuen an."
+  },
+  "sync_err_slow": {
+    "message": "Zu viele Versuche: Warte etwas, bevor du es erneut versuchst."
+  },
+  "sync_err_mail": {
+    "message": "Die E-Mail konnte nicht gesendet werden: Versuche es später erneut."
+  },
+  "sync_err_network": {
+    "message": "Keine Verbindung zum Server."
+  },
+  "sync_err_full": {
+    "message": "Dein Konto ist voll (50 MB)."
+  },
+  "sync_err_signed_out": {
+    "message": "Dieses Gerät wurde abgemeldet: Melde dich erneut an, um es zu synchronisieren."
+  },
+  "sync_err_server": {
+    "message": "Die Synchronisierung ist fehlgeschlagen: Versuche es später erneut."
   }
 }

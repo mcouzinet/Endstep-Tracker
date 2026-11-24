@@ -3,6 +3,7 @@
 // Statistics must never cost the rest of this file: a telemetry.js left out of the Xcode projects stopped it all in Safari.
 if (typeof importScripts === 'function') {
   try { importScripts('telemetry.js'); } catch (e) { console.warn('[endstep-tracker] no usage statistics', e); }
+  try { importScripts('shared.js', 'sync.js'); } catch (e) { console.warn('[endstep-tracker] no sync', e); }
 }
 
 // The toolbar icon opens popup.html. The popup and the in-page panel ask for the dashboard here: bring back its tab
@@ -60,3 +61,33 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
   chrome.action.setBadgeBackgroundColor({ tabId: sender.tab.id, color: '#b3261e' });
   chrome.action.setBadgeText({ tabId: sender.tab.id, text: msg.live ? 'REC' : '' });
 });
+
+// The optional sync (sync.js), run here only, for the whole browser. Signed out, it sends nothing.
+// When: a few seconds after a match, a note or a deck changes (a match in play waits for its end); when the dashboard,
+// the popup or a new match asks; and at most every 15 minutes while the browser is in use (this worker wakes up).
+if (self.EndstepSync && self.EndstepShared) {
+  const S = self.EndstepShared;
+  const Sync = self.EndstepSync.create({ storage: chrome.storage.local, fetch: (...a) => fetch(...a), S });
+  const WAKE_MS = 15 * 60e3;
+  let later = null;
+  let checked = 0;
+  const wake = () => {
+    if (Date.now() - checked < 60e3) return;
+    checked = Date.now();
+    Sync.run({ within: WAKE_MS });
+  };
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    const mine = Object.entries(changes).some(([k, c]) => self.EndstepSync.SYNCED.test(k) && !(k.startsWith('match:') && c.newValue && S.isLive(c.newValue)));
+    if (!mine) { wake(); return; }
+    clearTimeout(later);
+    later = setTimeout(() => Sync.run(), 5e3);
+  });
+  chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+    if (!msg || !msg.sync) return;
+    // now: the dashboard's button; soon: a page opening or a match starting, skipped after a sync in the last 2 minutes.
+    Sync.run({ within: msg.sync === 'soon' ? 2 * 60e3 : 0 }).then(reply, (e) => reply({ error: String(e) }));
+    return true;
+  });
+  wake();
+}
