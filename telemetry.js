@@ -11,7 +11,7 @@
   const PROJECT = 'endstep';
   const VERSION = chrome.runtime.getManifest().version;
   const ua = navigator.userAgent;
-  const NAV = /Edg\//.test(ua) ? 'edge' : /Firefox\//.test(ua) ? 'firefox'
+  const NAV = /OPR\//.test(ua) ? 'opera' : /Edg\//.test(ua) ? 'edge' : /Firefox\//.test(ua) ? 'firefox'
     : /Safari\//.test(ua) && !/Chrom(e|ium)\//.test(ua) ? 'safari' : 'chrome';
 
   async function allowed() {

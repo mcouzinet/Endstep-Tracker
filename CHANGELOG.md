@@ -9,6 +9,10 @@ Les releases sont numérotées **`X.Y`** et taguées `vX.Y` ; entre deux release
 
 - Synchro facultative entre appareils : menu Données, « Synchroniser mes appareils… », connexion par un code reçu par e-mail (serveur pas encore en ligne).
 
+### Modifié
+
+- Opera est compté à part dans les statistiques anonymes (il passait pour Chrome).
+
 ### Corrigé
 
 - Avec un deck non reconnu, le side habituel et le bilan mélangeaient des decks différents.

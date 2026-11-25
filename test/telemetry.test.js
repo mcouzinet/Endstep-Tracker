@@ -53,6 +53,7 @@ async function run({ ua = 'Mozilla/5.0 Chrome/140.0 Safari/537.36', stored = {},
   assert.equal(r.sent[0].b, 'firefox');
   // Edge and Safari are told apart from Chrome.
   assert.equal((await run({ ua: 'Mozilla/5.0 Chrome/140.0 Safari/537.36 Edg/140.0' })).sent[0].b, 'edge');
+  assert.equal((await run({ ua: 'Mozilla/5.0 Chrome/140.0 Safari/537.36 OPR/125.0' })).sent[0].b, 'opera');
   assert.equal((await run({ ua: 'Mozilla/5.0 (Macintosh) Version/18.4 Safari/605.1.15' })).sent[0].b, 'safari');
   console.log('telemetry ok');
 })().catch((e) => { console.error(e); process.exit(1); });
