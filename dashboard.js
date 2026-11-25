@@ -2225,7 +2225,8 @@ function renderSync() {
   $('#sync-body').innerHTML = html;
 }
 async function loadDevices() {
-  try { syncDevices = await Sync.devices(); } catch (e) { syncDevices = null; syncMsg = syncError(e.code); }
+  // Signed out from another device: the window, drawn again signed out, says so at its top already.
+  try { syncDevices = await Sync.devices(); } catch (e) { syncDevices = null; syncMsg = e.code === 'signed_out' ? '' : syncError(e.code); }
   if ($('#sync').open) renderSync();
 }
 async function openSync() {
