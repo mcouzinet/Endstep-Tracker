@@ -61,7 +61,8 @@ process.emitWarning = (w, ...rest) => (/SQLite/.test(String(w)) ? undefined : wa
     const b = await puppeteer.launch({ browser: 'firefox', executablePath: FIREFOX, headless: true, userDataDir: profile, dumpio: !!process.env.DUMPIO,
       env: { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: '1' },
       extraPrefsFirefox: { ...dead, 'intl.locale.requested': 'fr', 'intl.accept_languages': 'fr',
-        'extensions.webextensions.uuids': JSON.stringify({ 'endstep-tracker@mcouzinet.github.io': uuid }) } });
+        'extensions.webextensions.uuids': JSON.stringify({ 'endstep-tracker@mcouzinet.github.io': uuid }),
+        'extensions.webextOptionalPermissionPrompts': false } }); // the data permission asked at sign-in: granted, no prompt
     await b.installExtension(fxBuild);
     return { b, base: `moz-extension://${uuid}` };
   }
@@ -83,9 +84,9 @@ process.emitWarning = (w, ...rest) => (/SQLite/.test(String(w)) ? undefined : wa
   }
   const body = (d) => d.page.$eval('#sync-body', (el) => el.innerText.replace(/\s+/g, ' ').trim());
   const shot = async (d, name) => { if (SHOTS) await (await d.page.$('#sync')).screenshot({ path: path.join(SHOTS, name) }); };
-  async function signIn(d, label) {
-    await d.page.click('#data-btn');
-    await d.page.click('[data-action="sync"]');
+  async function signIn(d, label, fromEmpty) {
+    if (fromEmpty) await d.page.click('.empty [data-action="sync"]'); // a new device: its empty dashboard offers it
+    else { await d.page.click('#data-btn'); await d.page.click('[data-action="sync"]'); }
     await d.page.waitForSelector('#sync[open] input[name="email"]');
     await shot(d, `sync-1-email-${label}.png`);
     await d.page.type('#sync input[name="email"]', 'me@example.com');
@@ -112,7 +113,7 @@ process.emitWarning = (w, ...rest) => (/SQLite/.test(String(w)) ? undefined : wa
 
     const phone = await device({});
     assert.equal(await count(phone), 0);
-    await signIn(phone, 'phone');
+    await signIn(phone, 'phone', true);
     await phone.page.waitForFunction((n) => matches.length === n, { timeout: 15000 }, shared).catch(async (e) => {
       const st = await phone.page.evaluate(async () => { const all = await chrome.storage.local.get(null); return { keys: Object.keys(all).length, sync: all.sync, known: all.syncKnown && Object.keys(all.syncKnown.known).length, cursor: all.syncKnown && all.syncKnown.cursor }; });
       const pcst = await pc.page.evaluate(async () => { const all = await chrome.storage.local.get(null); return { sync: all.sync, known: all.syncKnown && Object.keys(all.syncKnown.known).length, cursor: all.syncKnown && all.syncKnown.cursor }; });
@@ -122,6 +123,16 @@ process.emitWarning = (w, ...rest) => (/SQLite/.test(String(w)) ? undefined : wa
     await shot(phone, 'sync-3-signed-in.png');
     console.log('phone:', await body(phone));
     assert.match(await body(phone), new RegExp(`Appareils ${BROWSER} · macOS cet appareil Dernière synchro à l’instant ${BROWSER} · macOS Dernière synchro`));
+    if (FX) { // the data permission asked at sign-in; taken back, nothing goes until "Sync now" asks it again
+      const data = { data_collection: ['personallyIdentifyingInfo', 'websiteContent'] };
+      assert.ok(await phone.page.evaluate((p) => browser.permissions.contains(p), data));
+      await phone.page.evaluate((p) => browser.permissions.remove(p), data);
+      assert.deepEqual(await phone.page.evaluate(() => chrome.runtime.sendMessage({ sync: 'now' })), { error: 'consent' });
+      await phone.page.waitForFunction(() => /Firefox a besoin de ton accord/.test(document.querySelector('#sync-body').innerText));
+      await phone.page.click('#sync [data-sync="now"]');
+      await phone.page.waitForFunction(() => /Synchronisé/.test(document.querySelector('#sync-body').innerText), { timeout: 15000 });
+      assert.ok(await phone.page.evaluate((p) => browser.permissions.contains(p), data));
+    }
     // The menu's line says when.
     await phone.page.keyboard.press('Escape');
     assert.equal(await phone.page.$eval('#sync-sub', (el) => el.textContent), 'Synchronisé à l’instant');

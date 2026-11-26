@@ -383,6 +383,12 @@
   "onboard_intro": {
     "message": "Jogue no endstep.cc como sempre: cada partida é registrada automaticamente."
   },
+  "onboard_sync_q": {
+    "message": "Já tem partidas em outro dispositivo?"
+  },
+  "onboard_sync": {
+    "message": "Sincronizar este dispositivo"
+  },
   "step1_b": {
     "message": "Abra o endstep.cc."
   },
@@ -1441,6 +1447,9 @@
   },
   "sync_err_network": {
     "message": "Sem conexão com o servidor."
+  },
+  "sync_err_consent": {
+    "message": "O Firefox precisa da sua permissão para enviar seu endereço de e-mail e suas partidas ao servidor de sincronização: aceite o pedido para sincronizar."
   },
   "sync_err_full": {
     "message": "Sua conta está cheia (50 MB)."

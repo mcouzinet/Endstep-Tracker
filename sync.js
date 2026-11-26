@@ -8,6 +8,9 @@
   // What follows me across devices; the caches, the screen state and the usage statistics stay here.
   const SYNCED = /^(match|note|dec|plan|ana):|^(decks|deckMerges|formatMoves|deletedMatches)$/;
   const BATCH = { records: 200, bytes: 2_000_000 }; // per request, under the server's 500 records and 5 MB
+  // On Firefox the sync sends data the user allows at sign-in (release.sh declares them optional): the e-mail address
+  // and the content of the matches. Taken back in about:addons, nothing is sent until allowed again.
+  const FIREFOX_DATA = ['personallyIdentifyingInfo', 'websiteContent'];
   const MAX_VALUE = 250_000; // the server refuses a record over 256 KB: one is kept here, never sent
   const bytes = (s) => new TextEncoder().encode(s).length;
 
@@ -56,8 +59,8 @@
     return [S.browserName(manifest, nav), os].filter(Boolean).join(' · ');
   }
 
-  // deps: { storage (chrome.storage.local), fetch, S (EndstepShared), now }.
-  function create({ storage, fetch, S, now = Date.now }) {
+  // deps: { storage (chrome.storage.local), fetch, S (EndstepShared), now, allowed (false: Firefox's data permission taken back) }.
+  function create({ storage, fetch, S, now = Date.now, allowed = async () => true }) {
     const server = async () => (await storage.get('syncServer')).syncServer || SERVER; // a local server for the tests
     // One call to the server: the answer's JSON, or an Error whose code is the server's (`signed_out`…) or `network`.
     async function api(method, path, body, token) {
@@ -121,6 +124,10 @@
       const a = await account();
       if (!a || !a.token) return { skipped: 'signed_out' };
       if (within && a.at && now() - a.at < within) return { skipped: 'recent' };
+      if (!(await allowed())) {
+        if (a.error !== 'consent') await setAccount({ error: 'consent' });
+        return { error: 'consent' };
+      }
       await setAccount({ running: now() }); // shown by the dashboard while it lasts (a worker killed mid-way leaves it old)
       try {
         const result = await exchange(a.token);
@@ -216,7 +223,7 @@
     return { api, start, verify, signOut, devices, removeDevice, deleteAccount, run, account };
   }
 
-  const Sync = { SERVER, SYNCED, stable, hash, merge, deviceName, create };
+  const Sync = { SERVER, SYNCED, FIREFOX_DATA, stable, hash, merge, deviceName, create };
   if (typeof module === 'object' && module.exports) module.exports = Sync;
   else root.EndstepSync = Sync;
 })(typeof self !== 'undefined' ? self : this);

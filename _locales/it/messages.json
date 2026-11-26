@@ -383,6 +383,12 @@
   "onboard_intro": {
     "message": "Gioca su endstep.cc come al solito: ogni match viene registrato automaticamente."
   },
+  "onboard_sync_q": {
+    "message": "Hai già dei match su un altro dispositivo?"
+  },
+  "onboard_sync": {
+    "message": "Sincronizza questo dispositivo"
+  },
   "step1_b": {
     "message": "Apri endstep.cc."
   },
@@ -1441,6 +1447,9 @@
   },
   "sync_err_network": {
     "message": "Nessuna connessione al server."
+  },
+  "sync_err_consent": {
+    "message": "Firefox ha bisogno del tuo consenso per inviare il tuo indirizzo e-mail e i tuoi match al server di sincronizzazione: accetta la richiesta per sincronizzare."
   },
   "sync_err_full": {
     "message": "Il tuo account è pieno (50 MB)."

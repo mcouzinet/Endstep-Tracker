@@ -67,7 +67,8 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
 // the popup or a new match asks; and at most every 15 minutes while the browser is in use (this worker wakes up).
 if (self.EndstepSync && self.EndstepShared) {
   const S = self.EndstepShared;
-  const Sync = self.EndstepSync.create({ storage: chrome.storage.local, fetch: (...a) => fetch(...a), S });
+  const Sync = self.EndstepSync.create({ storage: chrome.storage.local, fetch: (...a) => fetch(...a), S,
+    allowed: FIREFOX ? () => browser.permissions.contains({ data_collection: self.EndstepSync.FIREFOX_DATA }).catch(() => false) : undefined });
   const WAKE_MS = 15 * 60e3;
   let later = null;
   let checked = 0;

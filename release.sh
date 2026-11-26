@@ -23,12 +23,13 @@ if grep -ril coach "$stage" >/dev/null; then echo "coach mentioned in: $(grep -r
 if [ "$target" = firefox ]; then
   # Firefox has no background service worker (event page instead), needs a gecko id, and AMO requires the
   # data-collection declaration: nothing is required; the anonymous usage statistics (telemetry.js) are the optional
-  # "technicalAndInteraction" kind, which Firefox offers at install time and telemetry.js checks before sending.
+  # "technicalAndInteraction" kind, which Firefox offers at install time and telemetry.js checks before sending; the sync
+  # sends the e-mail address and the matches ("personallyIdentifyingInfo", "websiteContent"), asked at sign-in (sync.js).
   node -e '
     const fs = require("fs"), p = process.argv[1], m = JSON.parse(fs.readFileSync(p, "utf8"));
     delete m.minimum_chrome_version;
     m.background = { scripts: ["telemetry.js", "shared.js", "sync.js", "background.js"] };
-    m.browser_specific_settings = { gecko: { id: "endstep-tracker@mcouzinet.github.io", strict_min_version: "143.0", data_collection_permissions: { required: ["none"], optional: ["technicalAndInteraction"] } }, gecko_android: { strict_min_version: "143.0" } }; // 143 for storage.getKeys
+    m.browser_specific_settings = { gecko: { id: "endstep-tracker@mcouzinet.github.io", strict_min_version: "143.0", data_collection_permissions: { required: ["none"], optional: ["technicalAndInteraction", "personallyIdentifyingInfo", "websiteContent"] } }, gecko_android: { strict_min_version: "143.0" } }; // 143 for storage.getKeys
     fs.writeFileSync(p, JSON.stringify(m, null, 2) + "\n");
   ' "$stage/manifest.json"
 fi

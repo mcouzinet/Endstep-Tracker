@@ -8,6 +8,7 @@ Les releases sont numérotées **`X.Y`** et taguées `vX.Y` ; entre deux release
 ### Ajouté
 
 - Synchro facultative entre appareils : menu Données, « Synchroniser mes appareils… », connexion par un code reçu par e-mail.
+- Un appareil sans match propose de se synchroniser ; sur Firefox, la synchro demande ton accord avant d'envoyer quoi que ce soit.
 
 ### Modifié
 

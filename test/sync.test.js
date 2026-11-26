@@ -143,6 +143,14 @@ const matchKeys = (st) => Object.keys(st.data).filter((k) => k.startsWith('match
   assert.deepStrictEqual(await offline.run(), { error: 'network' });
   assert.strictEqual(phone.storage.data.sync.error, 'network');
   assert.ok(phone.storage.data.sync.token);
+  // Firefox's data permission taken back: nothing is sent, the dashboard says why; allowed again, it syncs.
+  requests = 0;
+  const refused = Sync.create({ storage: phone.storage, fetch: counted, S, allowed: async () => false });
+  assert.deepStrictEqual(await refused.run(), { error: 'consent' });
+  assert.strictEqual(requests, 0);
+  assert.strictEqual(phone.storage.data.sync.error, 'consent');
+  assert.ok(!(await phone.sync.run()).error);
+  assert.strictEqual(phone.storage.data.sync.error, null);
 
   // Signing out keeps the matches; deleting the account leaves nothing on the server.
   await phone.sync.signOut();

@@ -1507,6 +1507,7 @@ function onboarding() {
       <button class="btn" data-action="import-history"><svg class="i"><use href="#i-history"/></svg>${esc(t('import_history'))}</button>
       <button class="btn" data-action="import"><svg class="i"><use href="#i-upload"/></svg>${esc(t('import_backup_btn'))}</button>
     </div>
+    <p>${esc(t('onboard_sync_q'))} <button class="link" data-action="sync">${esc(t('onboard_sync'))}</button></p>
   </li>`;
 }
 
@@ -2183,8 +2184,13 @@ let syncDevices = null; // the account's devices, read when the window opens
 let syncMsg = ''; // the last action's error, in the window
 const signedIn = () => !!(syncAcct && syncAcct.token);
 const SYNC_ERRORS = { email: 'sync_err_email', code_wrong: 'sync_err_code', code_expired: 'sync_err_expired', slow_down: 'sync_err_slow',
-  mail: 'sync_err_mail', network: 'sync_err_network', account_full: 'sync_err_full', signed_out: 'sync_err_signed_out' };
+  mail: 'sync_err_mail', network: 'sync_err_network', account_full: 'sync_err_full', signed_out: 'sync_err_signed_out', consent: 'sync_err_consent' };
 const syncError = (code) => t(SYNC_ERRORS[code] || 'sync_err_server');
+// Firefox: what the sync sends, allowed in the click that signs in or syncs (a permission is only granted during one).
+const SYNC_DATA = FIREFOX_DATA ? { data_collection: self.EndstepSync.FIREFOX_DATA } : null;
+async function syncAllowed() {
+  if (SYNC_DATA && !(await browser.permissions.request(SYNC_DATA).catch(() => false))) throw Object.assign(new Error('consent'), { code: 'consent' });
+}
 const syncRunning = () => !!(syncAcct && syncAcct.running && Date.now() - syncAcct.running < 2 * 60e3); // older: its worker died
 function syncStatus() {
   if (syncRunning()) return { text: t('sync_running') };
@@ -2246,6 +2252,7 @@ $('#sync').addEventListener('submit', async (e) => {
   syncMsg = '';
   try {
     if (form.dataset.syncForm === 'email') {
+      await syncAllowed();
       const email = form.email.value.trim();
       await Sync.start(email, locale === 'fr' ? 'fr' : 'en');
       syncStep = { email };
@@ -2273,6 +2280,7 @@ $('#sync').addEventListener('click', async (e) => {
   b.disabled = true;
   try {
     if (act === 'now') {
+      await syncAllowed();
       const r = await chrome.runtime.sendMessage({ sync: 'now' });
       if (r && r.error) syncMsg = syncError(r.error);
       loadDevices();
