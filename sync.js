@@ -12,7 +12,23 @@
   // and the content of the matches. Taken back in about:addons, nothing is sent until allowed again.
   const FIREFOX_DATA = ['personallyIdentifyingInfo', 'websiteContent'];
   const MAX_VALUE = 250_000; // the server refuses a record over 256 KB: one is kept here, never sent
+  // A sync reads only the keys changed since the last one: reading the whole storage at once froze all of Chrome for a
+  // moment with tens of MB of decisions. All of it is read, in small parts, after a sign-in and once a day (a change
+  // the background missed, a match in play left unfinished).
+  const FULL_MS = 864e5;
+  const READ = 50; // keys per storage call
   const bytes = (s) => new TextEncoder().encode(s).length;
+
+  // A storage change that calls for a sync in a few seconds: a synced key, but not a match in play nor its decisions
+  // (written together, one change), which go up once it is over.
+  function due(changes, S) {
+    return Object.keys(changes).some((k) => {
+      if (!SYNCED.test(k)) return false;
+      const m = /^(?:match|dec):(.+)$/.exec(k);
+      const c = m && changes['match:' + m[1]];
+      return !(c && c.newValue && S.isLive(c.newValue));
+    });
+  }
 
   // One text per value whatever the order of its fields, so that a value read back from storage hashes the same.
   function stable(v) {
@@ -77,6 +93,19 @@
     }
 
     const account = async () => (await storage.get('sync')).sync || null;
+    // The synced keys changed since the last sync (background.js tells each storage change), kept in storage for a worker
+    // that stops. touched: those changed while a sync runs, still to send after it.
+    let dirtyP = null, touched = null;
+    const dirty = () => dirtyP || (dirtyP = storage.get('syncDirty').then((r) => new Set(Array.isArray(r.syncDirty) ? r.syncDirty : [])));
+    async function changed(keys) {
+      const d = await dirty();
+      if (touched) for (const k of keys) touched.add(k);
+      const a = await account();
+      if (!a || !a.token) return; // signed out: the next sign-in reads everything
+      const n = d.size;
+      for (const k of keys) d.add(k);
+      if (d.size !== n) await storage.set({ syncDirty: [...d] });
+    }
     async function setAccount(patch) {
       const cur = await account();
       if (cur && cur.token) await storage.set({ sync: { ...cur, ...patch } }); // signed out meanwhile: nothing to note
@@ -85,7 +114,7 @@
     async function dropToken(code) {
       const cur = await account();
       await storage.set({ sync: { email: cur && cur.email, error: code } });
-      await storage.remove('syncKnown');
+      await storage.remove(['syncKnown', 'syncDirty']);
     }
 
     // Sign in: the code mailed to the address, then the token for this device. What this device knew of another account
@@ -93,14 +122,14 @@
     const start = (email, lang) => api('POST', '/v1/auth/start', { email, lang });
     async function verify(email, code, device) {
       const r = await api('POST', '/v1/auth/verify', { email, code, device });
-      await storage.remove('syncKnown');
+      await storage.remove(['syncKnown', 'syncDirty']);
       await storage.set({ sync: { token: r.token, email: r.email, device: r.device } });
       return r;
     }
     async function signOut() {
       const a = await account();
       if (a && a.token) await api('DELETE', '/v1/devices/current', undefined, a.token).catch(() => {}); // offline: the token dies with the account anyway
-      await storage.remove(['sync', 'syncKnown']);
+      await storage.remove(['sync', 'syncKnown', 'syncDirty']);
     }
     async function call(method, path) {
       const a = await account();
@@ -111,7 +140,7 @@
     const removeDevice = (id) => call('DELETE', `/v1/devices/${id}`);
     async function deleteAccount() {
       await call('DELETE', '/v1/account');
-      await storage.remove(['sync', 'syncKnown']);
+      await storage.remove(['sync', 'syncKnown', 'syncDirty']);
     }
 
     // One sync at a time. within: skipped when the last one is more recent than this (ms).
@@ -134,6 +163,7 @@
         await setAccount({ running: null, at: now(), error: null, tooBig: result.tooBig || null });
         return result;
       } catch (e) {
+        touched = null; // the keys not sent stay changed
         if (e.code === 'signed_out') { await dropToken('signed_out'); return { error: 'signed_out' }; }
         await setAccount({ running: null, error: e.code || 'server' });
         return { error: e.code || 'server' };
@@ -147,13 +177,19 @@
       const of = token.slice(0, 12);
       const st = saved && saved.of === of ? saved : { of, cursor: 0, known: {} };
       const known = st.known; // key -> [revision on the server, hash of the value both sides have (0: deleted)]
-      const all = await storage.get(null);
+      const full = !st.full || now() - st.full > FULL_MS;
+      const d = await dirty();
+      touched = new Set();
+      // The changed keys, and the match of changed decisions (to hold them while it is in play).
+      const keys = full ? (await storage.getKeys()).filter((k) => SYNCED.test(k))
+        : [...new Set([...d].flatMap((k) => (k.startsWith('dec:') ? [k, 'match:' + k.slice(4)] : [k])))];
       const local = new Map(), held = new Set();
-      for (const [k, v] of Object.entries(all)) {
-        if (!SYNCED.test(k)) continue;
-        // A match in play goes up once it is over: every second of it would be a request.
-        if (k.startsWith('match:') && v && S.isLive(v, now())) { held.add(k); held.add('dec:' + k.slice(6)); continue; }
-        local.set(k, v);
+      for (let i = 0; i < keys.length; i += READ) {
+        for (const [k, v] of Object.entries(await storage.get(keys.slice(i, i + READ)))) {
+          // A match in play goes up once it is over: every second of it would be a request.
+          if (k.startsWith('match:') && v && S.isLive(v, now())) { held.add(k); held.add('dec:' + k.slice(6)); continue; }
+          local.set(k, v);
+        }
       }
       for (const k of held) local.delete(k);
       let tooBig = 0;
@@ -164,7 +200,10 @@
         if (bytes(JSON.stringify(v)) > MAX_VALUE) { tooBig++; continue; }
         queue.set(k, { value: v, base: known[k] ? known[k][0] : 0 });
       }
-      for (const [k, [rev, h]] of Object.entries(known)) if (h !== 0 && !local.has(k) && !held.has(k)) queue.set(k, { value: null, base: rev });
+      for (const k of full ? Object.keys(known) : keys) {
+        const [rev, h] = known[k] || [];
+        if (h && !local.has(k) && !held.has(k)) queue.set(k, { value: null, base: rev }); // deleted here
+      }
 
       const writes = {}, removes = new Set(); // applied here at the end of each round, in one storage call
       const keep = (k, v, rev) => { // this value is what both sides now have
@@ -210,6 +249,12 @@
         await apply(writes, removes);
         await storage.set({ syncKnown: st });
       }
+      // What stays to send: the match in play, and what changed during this sync.
+      d.clear();
+      for (const k of [...held, ...touched]) d.add(k);
+      touched = null;
+      if (full) st.full = now();
+      await storage.set({ syncKnown: st, syncDirty: [...d] });
       return { tooBig };
     }
 
@@ -220,10 +265,10 @@
       removes.clear();
     }
 
-    return { api, start, verify, signOut, devices, removeDevice, deleteAccount, run, account };
+    return { api, start, verify, signOut, devices, removeDevice, deleteAccount, run, account, changed };
   }
 
-  const Sync = { SERVER, SYNCED, FIREFOX_DATA, stable, hash, merge, deviceName, create };
+  const Sync = { SERVER, SYNCED, FIREFOX_DATA, stable, hash, merge, deviceName, due, create };
   if (typeof module === 'object' && module.exports) module.exports = Sync;
   else root.EndstepSync = Sync;
 })(typeof self !== 'undefined' ? self : this);

@@ -79,8 +79,9 @@ if (self.EndstepSync && self.EndstepShared) {
   };
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
-    const mine = Object.entries(changes).some(([k, c]) => self.EndstepSync.SYNCED.test(k) && !(k.startsWith('match:') && c.newValue && S.isLive(c.newValue)));
-    if (!mine) { wake(); return; }
+    const synced = Object.keys(changes).filter((k) => self.EndstepSync.SYNCED.test(k));
+    if (synced.length) Sync.changed(synced).catch(() => {});
+    if (!self.EndstepSync.due(changes, S)) { wake(); return; }
     clearTimeout(later);
     later = setTimeout(() => Sync.run(), 5e3);
   });

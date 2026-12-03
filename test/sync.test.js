@@ -6,19 +6,23 @@ process.emitWarning = (w, ...rest) => (/SQLite/.test(String(w)) ? undefined : wa
 const S = require('../shared.js');
 const Sync = require('../sync.js');
 
-// chrome.storage.local, values copied in and out as the browser does.
+// chrome.storage.local, values copied in and out as the browser does. onChange: what background.js does with
+// storage.onChanged (data changed directly is a change the background missed). reads: the keys read.
 function fakeStorage(init = {}) {
   const data = JSON.parse(JSON.stringify(init));
   const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
-  return {
-    data,
+  const st = {
+    data, reads: [], onChange: async () => {},
     async get(keys) {
       const list = keys === null ? Object.keys(data) : typeof keys === 'string' ? [keys] : keys;
+      st.reads.push(...list);
       return Object.fromEntries(list.filter((k) => k in data).map((k) => [k, copy(data[k])]));
     },
-    async set(items) { for (const [k, v] of Object.entries(items)) data[k] = copy(v); },
-    async remove(keys) { for (const k of [].concat(keys)) delete data[k]; },
+    async getKeys() { return Object.keys(data); },
+    async set(items) { for (const [k, v] of Object.entries(items)) data[k] = copy(v); await st.onChange(Object.keys(items)); },
+    async remove(keys) { for (const k of [].concat(keys)) delete data[k]; await st.onChange([].concat(keys)); },
   };
+  return st;
 }
 
 const T0 = Date.now() - 864e5;
@@ -41,6 +45,12 @@ const matchKeys = (st) => Object.keys(st.data).filter((k) => k.startsWith('match
   assert.deepStrictEqual(Object.keys(m.mains).sort(), ['1', '2']);
   assert.deepStrictEqual(Sync.merge('deckMerges', { a: { id: 'b' } }, { c: { id: 'd' } }, S), { a: { id: 'b' }, c: { id: 'd' } });
   assert.deepStrictEqual(Sync.merge('note:x', { notes: 'mine' }, { notes: 'theirs' }, S), { notes: 'mine' });
+  // due(): a match in play and its decisions, written together, wait for its end.
+  const playing = { status: 'active', updatedAt: Date.now() };
+  assert.ok(!Sync.due({ 'match:x': { newValue: playing }, 'dec:x': { newValue: {} } }, S));
+  assert.ok(Sync.due({ 'match:x': { newValue: { ...playing, status: 'complete' } }, 'dec:x': { newValue: {} } }, S));
+  assert.ok(Sync.due({ 'note:x': { newValue: {} } }, S));
+  assert.ok(!Sync.due({ settings: { newValue: {} } }, S));
   assert.strictEqual(Sync.deviceName({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.4 Safari/605.1.15', maxTouchPoints: 0 },
     { browser_specific_settings: { safari: {} } }, S), 'Safari · macOS');
 
@@ -53,7 +63,9 @@ const matchKeys = (st) => Object.keys(st.data).filter((k) => k.startsWith('match
   const counted = (...a) => { requests++; return fetch(...a); };
   const device = (init) => {
     const storage = fakeStorage({ ...init, syncServer: server });
-    return { storage, sync: Sync.create({ storage, fetch: counted, S }) };
+    const sync = Sync.create({ storage, fetch: counted, S });
+    storage.onChange = (keys) => { const synced = keys.filter((k) => Sync.SYNCED.test(k)); return synced.length && sync.changed(synced); };
+    return { storage, sync };
   };
   const signIn = async (d, name) => {
     await d.sync.start('me@example.com', 'fr');
@@ -93,18 +105,32 @@ const matchKeys = (st) => Object.keys(st.data).filter((k) => k.startsWith('match
   assert.strictEqual(requests, 1);
   assert.strictEqual(JSON.stringify(pc.storage.data['match:a']), before);
   assert.deepStrictEqual(await pc.sync.run({ within: 60e3 }), { skipped: 'recent' });
+  // Only the changed keys are read: here the match in play, held until it is over.
+  pc.storage.reads = [];
+  await pc.sync.run();
+  assert.deepStrictEqual([...new Set(pc.storage.reads.filter((k) => Sync.SYNCED.test(k)))].sort(), ['dec:live', 'match:live']);
+  // A change the background missed goes up with the day's full read.
+  pc.storage.data['note:quiet'] = { notes: 'missed' };
+  const records = async () => (await pc.sync.api('GET', '/v1/account', undefined, pc.storage.data.sync.token)).records;
+  const had = await records();
+  await pc.sync.run();
+  assert.strictEqual(await records(), had);
+  pc.storage.data.syncKnown.full -= 864e5 + 1;
+  await pc.sync.run();
+  assert.strictEqual(await records(), had + 1);
+  await pc.storage.remove('note:quiet');
 
   // A match deleted on the PC goes from the phone; the match in play goes up once over.
-  delete pc.storage.data['match:b'];
-  pc.storage.data['match:live'] = { ...live, status: 'complete', result: 'L' };
+  await pc.storage.remove('match:b');
+  await pc.storage.set({ 'match:live': { ...live, status: 'complete', result: 'L' } });
   await pc.sync.run();
   await phone.sync.run();
   assert.deepStrictEqual(matchKeys(phone.storage), ['match:a', 'match:c', 'match:live']);
   assert.strictEqual(phone.storage.data['match:live'].result, 'L');
 
   // Both change the same note before syncing: the last to sync wins, and both end up with it.
-  pc.storage.data['note:a'] = { notes: 'from the pc' };
-  phone.storage.data['note:a'] = { notes: 'from the phone' };
+  await pc.storage.set({ 'note:a': { notes: 'from the pc' } });
+  await phone.storage.set({ 'note:a': { notes: 'from the phone' } });
   await pc.sync.run();
   await phone.sync.run();
   await pc.sync.run();
@@ -112,7 +138,7 @@ const matchKeys = (st) => Object.keys(st.data).filter((k) => k.startsWith('match
   assert.deepStrictEqual(phone.storage.data['note:a'], { notes: 'from the phone' });
 
   // Many matches: in several requests up, in several pages down (the server sends 250 at most).
-  for (let i = 0; i < 450; i++) pc.storage.data['match:n' + i] = match('n' + i);
+  await pc.storage.set(Object.fromEntries(Array.from({ length: 450 }, (_, i) => ['match:n' + i, match('n' + i)])));
   requests = 0;
   await pc.sync.run();
   assert.ok(requests >= 3, `${requests} requests for 450 records, 200 at most each`);
@@ -120,7 +146,7 @@ const matchKeys = (st) => Object.keys(st.data).filter((k) => k.startsWith('match
   assert.strictEqual(matchKeys(phone.storage).length, 453);
 
   // A record over the server's limit stays here, counted.
-  pc.storage.data['match:huge'] = match('huge', { games: [{ n: 1, log: Array.from({ length: 30000 }, (_, i) => ['event', i]) }] });
+  await pc.storage.set({ 'match:huge': match('huge', { games: [{ n: 1, log: Array.from({ length: 30000 }, (_, i) => ['event', i]) }] }) });
   const r = await pc.sync.run();
   assert.strictEqual(r.tooBig, 1);
   assert.strictEqual(pc.storage.data.sync.tooBig, 1);
