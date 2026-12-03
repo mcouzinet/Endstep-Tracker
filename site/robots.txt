@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://endstep-tracker.tolarianstudio.com/sitemap.xml
