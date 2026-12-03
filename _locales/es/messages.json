@@ -1061,6 +1061,39 @@
   "ov_side": {
     "message": "Mi side habitual"
   },
+  "ov_library": {
+    "message": "Mi biblioteca"
+  },
+  "ov_library_left_one": {
+    "message": "Queda {n} carta"
+  },
+  "ov_library_left_other": {
+    "message": "Quedan {n} cartas"
+  },
+  "ov_library_off_one": {
+    "message": "Lista aproximada: {n} carta de diferencia"
+  },
+  "ov_library_off_other": {
+    "message": "Lista aproximada: {n} cartas de diferencia"
+  },
+  "ov_library_lands": {
+    "message": "Tierras: {n}, {p} de robar una"
+  },
+  "ov_theirs": {
+    "message": "Sus cartas"
+  },
+  "ov_theirs_seen_one": {
+    "message": "{n} carta vista en este match"
+  },
+  "ov_theirs_seen_other": {
+    "message": "{n} cartas vistas en este match"
+  },
+  "ov_theirs_none": {
+    "message": "Ninguna carta vista por ahora."
+  },
+  "ov_theirs_likely": {
+    "message": "Jugadas a menudo, aún no vistas"
+  },
   "views": {
     "message": "Vistas"
   },

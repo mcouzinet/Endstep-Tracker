@@ -166,6 +166,8 @@
               participants: (json.participants || []).map((p) => ({
                 username: p.username, isBot: !!p.isBot,
               })),
+              // My own deck registered for this match, one card name per copy: the in-page panel's library.
+              myDeck: Array.isArray(json.myDeck) ? json.myDeck.filter((x) => typeof x === 'string') : undefined,
             };
             post('match', match);
             ladders(match);

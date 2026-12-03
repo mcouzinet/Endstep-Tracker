@@ -1061,6 +1061,39 @@
   "ov_side": {
     "message": "Mein übliches Siden"
   },
+  "ov_library": {
+    "message": "Meine Bibliothek"
+  },
+  "ov_library_left_one": {
+    "message": "{n} Karte übrig"
+  },
+  "ov_library_left_other": {
+    "message": "{n} Karten übrig"
+  },
+  "ov_library_off_one": {
+    "message": "Ungefähre Liste: {n} Karte Abweichung"
+  },
+  "ov_library_off_other": {
+    "message": "Ungefähre Liste: {n} Karten Abweichung"
+  },
+  "ov_library_lands": {
+    "message": "Länder: {n}, {p} Chance auf eins"
+  },
+  "ov_theirs": {
+    "message": "Gegnerkarten"
+  },
+  "ov_theirs_seen_one": {
+    "message": "{n} Karte in diesem Match gesehen"
+  },
+  "ov_theirs_seen_other": {
+    "message": "{n} Karten in diesem Match gesehen"
+  },
+  "ov_theirs_none": {
+    "message": "Noch keine Karte gesehen."
+  },
+  "ov_theirs_likely": {
+    "message": "Oft gespielt, noch nicht gesehen"
+  },
   "views": {
     "message": "Ansichten"
   },

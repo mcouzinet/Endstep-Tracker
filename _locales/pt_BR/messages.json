@@ -1061,6 +1061,39 @@
   "ov_side": {
     "message": "Meu side habitual"
   },
+  "ov_library": {
+    "message": "Meu grimório"
+  },
+  "ov_library_left_one": {
+    "message": "{n} carta restante"
+  },
+  "ov_library_left_other": {
+    "message": "{n} cartas restantes"
+  },
+  "ov_library_off_one": {
+    "message": "Lista aproximada: {n} carta de diferença"
+  },
+  "ov_library_off_other": {
+    "message": "Lista aproximada: {n} cartas de diferença"
+  },
+  "ov_library_lands": {
+    "message": "Terrenos: {n}, {p} de comprar um"
+  },
+  "ov_theirs": {
+    "message": "Cartas do oponente"
+  },
+  "ov_theirs_seen_one": {
+    "message": "{n} carta vista nesta partida"
+  },
+  "ov_theirs_seen_other": {
+    "message": "{n} cartas vistas nesta partida"
+  },
+  "ov_theirs_none": {
+    "message": "Nenhuma carta vista ainda."
+  },
+  "ov_theirs_likely": {
+    "message": "Muito jogadas, ainda não vistas"
+  },
   "views": {
     "message": "Visualizações"
   },

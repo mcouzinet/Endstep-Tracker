@@ -1061,6 +1061,39 @@
   "ov_side": {
     "message": "Mon side habituel"
   },
+  "ov_library": {
+    "message": "Ma bibliothèque"
+  },
+  "ov_library_left_one": {
+    "message": "{n} carte restante"
+  },
+  "ov_library_left_other": {
+    "message": "{n} cartes restantes"
+  },
+  "ov_library_off_one": {
+    "message": "Liste approximative : {n} carte d’écart"
+  },
+  "ov_library_off_other": {
+    "message": "Liste approximative : {n} cartes d’écart"
+  },
+  "ov_library_lands": {
+    "message": "Terrains : {n}, {p} d’en piocher un"
+  },
+  "ov_theirs": {
+    "message": "Ses cartes"
+  },
+  "ov_theirs_seen_one": {
+    "message": "{n} carte vue dans ce match"
+  },
+  "ov_theirs_seen_other": {
+    "message": "{n} cartes vues dans ce match"
+  },
+  "ov_theirs_none": {
+    "message": "Aucune carte vue pour l’instant."
+  },
+  "ov_theirs_likely": {
+    "message": "Souvent jouées, pas encore vues"
+  },
   "views": {
     "message": "Vues"
   },

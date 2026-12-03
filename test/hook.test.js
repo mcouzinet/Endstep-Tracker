@@ -123,7 +123,7 @@ const tick = () => new Promise((r) => setImmediate(r));
   const sent = [];
   const onL = [];
   const ladder = (u) => ({ username: u, ladders: [{ formatId: 'pauper', score: 1200 }, { formatId: 'duel-commander', rating: 1467, score: 1355, rd: 56, rank: 427, rankedCount: 792, topPercent: 54, provisional: false, series: [1, 2], wins: 32 }] });
-  const matchJson = (ranked) => ({ id: MID, formatId: 'duel-commander', ranked, gamesPerMatch: 3, stateHash: 'secret', participants: [{ userId: 'u1', username: 'Mika' }, { userId: 'u2', username: 'Malpelo96 LPO' }, { userId: 'b', username: 'Forge AI', isBot: true }] });
+  const matchJson = (ranked) => ({ id: MID, formatId: 'duel-commander', ranked, gamesPerMatch: 3, stateHash: 'secret', myDeck: ['Mountain', 'Mountain', 42], myPlayerIndex: 0, player2: { hand: ['secret'] }, participants: [{ userId: 'u1', username: 'Mika' }, { userId: 'u2', username: 'Malpelo96 LPO' }, { userId: 'b', username: 'Forge AI', isBot: true }] });
   let ranked = true;
   const winL = { ...window, postMessage: (msg) => sent.push(msg), addEventListener: (type, fn) => { if (type === 'message') onL.push(fn); }, __endstepTrackerHook: false,
     fetch: async (url) => { asked.push(String(url)); const u = /username=([^&]+)/.exec(url); const body = u ? ladder(decodeURIComponent(u[1])) : matchJson(ranked); return { ok: true, json: async () => body, clone: () => ({ json: async () => body }) }; } };
@@ -136,6 +136,7 @@ const tick = () => new Promise((r) => setImmediate(r));
   const ratings = sent.filter((m) => m[TAG] === 'rating').map((m) => m.data);
   assert.deepEqual(JSON.parse(JSON.stringify(ratings.find((r) => r.username === 'Malpelo96 LPO'))), { matchId: MID, username: 'Malpelo96 LPO', ladder: { score: 1355, rating: 1467, rank: 427, of: 792, top: 54, provisional: false } }, 'the match\'s format, only what is shown');
   assert.ok(!JSON.stringify(sent).includes('secret'), 'the match response is whitelisted');
+  assert.deepEqual(sent.find((m) => m[TAG] === 'match').data.myDeck, ['Mountain', 'Mountain'], 'my registered deck, card names only');
   sent.length = 0;
   onL.forEach((fn) => fn({ source: winL, data: { [TAG]: 'hello' } }));
   assert.equal(sent.filter((m) => m[TAG] === 'rating').length, 2, 'replayed to a new content.js');

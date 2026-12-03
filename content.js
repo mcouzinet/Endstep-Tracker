@@ -22,6 +22,9 @@
   };
   const timers = new Map();
   const ctx = { meta: {}, lobby: null, lastDeck: null, decks: {} };
+  // The game as it stands, for my library in the in-page panel (overlay.js, which runs in this same world and sets
+  // changed): the last state of the match and my deck registered for it. Never stored.
+  const board = self.EndstepBoard = { id: null, state: null, seat: null, meta: ctx.meta, changed: () => {} };
   let live = false;
   const HISTORY_PAGE_MS = 1000; // between two pages of my history while importing it: far below the site's 300 requests a minute
   let nextPage = null;
@@ -172,6 +175,10 @@
     }
     const entry = T.handle(store, f, ctx, Number.isFinite(f.timestamp) ? f.timestamp : Date.now());
     if (!entry) return;
+    if (entry.rt.state) {
+      Object.assign(board, { id, state: entry.rt.state, seat: entry.rec.mySeat });
+      board.changed();
+    }
     const gameEnded = f.type === 'GAME_EVENT' && f.payload && f.payload.type === 'GAME_OUTCOME';
     if (!acted.has(id)) return;
     save(entry, gameEnded || entry.rec.status !== 'active');

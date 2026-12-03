@@ -1,7 +1,8 @@
 // In-page panel on endstep.cc. While a game is played: a small pill (recording, session record). Between games:
 // the matchup, i.e. the opponent's archetype and my record against it with this deck. After the match:
 // the result and the recognized archetype to confirm in one click. Anywhere, the archetype can be corrected by hand.
-// On the history page, while I import it from the dashboard: how many matches were read and added.
+// On the history page, while I import it from the dashboard: how many matches were read and added. During a game, on
+// a click: the cards left in my library, as the game itself goes (content.js).
 // Passive by design: it never acts on the game, never takes the keyboard focus except in the archetype field I open
 // (the game's own keys, like Space to pass priority, keep working), and lives in a closed shadow root: the page
 // cannot read what it shows.
@@ -20,7 +21,7 @@
   const prev = document.getElementById(HOST);
   if (prev) prev.remove(); // a copy left behind by an extension reload
 
-  const data = { matches: new Map(), notes: {}, decks: {}, meta: null, settings: {}, historyImport: null };
+  const data = { matches: new Map(), notes: {}, decks: {}, meta: null, settings: {}, historyImport: null, cardInfo: {} };
   let shown = null; // { id, phaseKey, open, current } as last rendered (current: the archetype shown)
   let choice = null; // { key: phaseKey, open }: the user's toggle, kept until the phase changes
   let dismissed = null; // id of the match whose end card the user closed
@@ -31,6 +32,8 @@
   // A match's recognized archetype, worked out once per record: the panel redraws at each write of a match in play.
   // Forgotten when what it depends on changes (notes, decks, metagame).
   let guesses = new WeakMap();
+  const board = self.EndstepBoard || { meta: {} }; // the game as it stands (content.js)
+  let lib = null; // { m, C, key }: the library the bar shows, what each game frame is compared with
 
   const host = document.createElement('div');
   host.id = HOST;
@@ -94,6 +97,33 @@
     input { flex: 1; min-width: 0; padding: 5px 9px; border: 0; border-radius: 8px; background: var(--surface-2); color: var(--ink); font: inherit; font-size: 12px; }
     input:focus { outline: 2px solid var(--gold); outline-offset: 0; }
     .edit .icon { margin-left: 0; }
+    .libbtn { display: inline-flex; align-items: center; gap: 4px; height: 24px; margin-left: auto; padding: 0 6px; border: 0; border-radius: 6px; background: none;
+      color: var(--ink-2); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .libbtn:hover, .libbtn[aria-expanded="true"] { background: var(--surface-3); color: var(--ink); }
+    .libbtn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+    .libbtn + .icon { margin-left: 0; }
+    .tabs { display: flex; gap: 4px; }
+    .tabs button { flex: 1; padding: 5px 8px; border: 0; border-radius: 8px; background: none; color: var(--ink-2); font-size: 12px; font-weight: 600; }
+    .tabs button:hover { background: var(--surface-2); color: var(--ink); }
+    .tabs button[aria-pressed="true"] { background: var(--surface-3); color: var(--ink); }
+    .tabs b { margin-left: 4px; font-variant-numeric: tabular-nums; color: var(--ink-3); }
+    .lib ul { display: grid; gap: 2px; max-height: min(50vh, 400px); margin: 0; padding: 0; overflow-y: auto; list-style: none; overscroll-behavior: contain; }
+    .lib li { display: grid; grid-template-columns: 46px 1fr auto; align-items: center; gap: 8px; min-height: 34px; padding-right: 2px; border-radius: 6px; }
+    .lib li:hover { background: var(--surface-2); }
+    .art { width: 46px; height: 32px; border-left: 3px solid var(--c, var(--line)); border-radius: 4px; background: var(--surface-3); overflow: hidden; }
+    .art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .nm { display: grid; min-width: 0; line-height: 1.2; }
+    .nm > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cost { display: flex; gap: 1px; height: 12px; margin-top: 2px; }
+    .cost img { width: 12px; height: 12px; }
+    .n { display: grid; justify-items: end; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .n b { font-size: 15px; }
+    .n small { font-size: 11px; color: var(--ink-3); }
+    .lib li.gone { opacity: .4; }
+    .lib li.gone small { visibility: hidden; }
+    .lib h3 + ul { margin-top: -2px; }
+    .preview { position: fixed; width: 220px; border-radius: 11px; box-shadow: 0 14px 34px -10px rgb(0 0 0 / .8); pointer-events: none; }
+    .preview[hidden] { display: none; }
     @media (prefers-reduced-motion: no-preference) { .box { transition: width .15s cubic-bezier(.16, 1, .3, 1); } }
   </style><div class="box"></div>`;
   const box = root.querySelector('.box');
@@ -118,10 +148,12 @@
   const CHEVRON_DOWN = '<path d="m6 9 6 6 6-6"/>';
   const CROSS = '<path d="M7 7l10 10M17 7 7 17"/>';
   const PENCIL = '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>';
+  const CARDS = '<rect x="8" y="3" width="12" height="15" rx="2"/><path d="M5 7v12a2 2 0 0 0 2 2h9"/>';
   const GRIP = '<svg class="grip" viewBox="0 0 10 14" aria-hidden="true"><g fill="currentColor"><circle cx="2.5" cy="2.5" r="1.3"/><circle cx="7.5" cy="2.5" r="1.3"/><circle cx="2.5" cy="7" r="1.3"/><circle cx="7.5" cy="7" r="1.3"/><circle cx="2.5" cy="11.5" r="1.3"/><circle cx="7.5" cy="11.5" r="1.3"/></g></svg>';
 
   function render() {
     if (orphaned()) { host.remove(); return; }
+    lib = null;
     const now = Date.now();
     // Importing my history, which I asked for: its count, whether the panel is on or off.
     const imp = data.historyImport;
@@ -148,6 +180,13 @@
     const open = choice ? choice.open : phase !== 'game'; // folded while a game is played, unfolded around it
 
     const C = { notes: data.notes, decks: data.decks, merges: data.merges, formatMoves: data.formatMoves, t };
+    // During a game, my library: its size on a button of the bar, the cards left below once opened (it stays open from
+    // one game to the next).
+    const l = phase === 'game' ? libraryOf(m, C) : null;
+    lib = l ? { m, C, key: JSON.stringify(l) } : null;
+    const libOpen = !!l && data.settings.overlayLibrary === true;
+    const libBtn = l ? `<button class="libbtn" tabindex="-1" data-library aria-expanded="${libOpen}" title="${esc(t('ov_library'))}" aria-label="${esc(t('ov_library'))}">`
+      + `${icon(CARDS)}${l.size === null ? '' : l.size}</button>` : '';
     const guess = (x) => {
       if (!guesses.has(x)) guesses.set(x, S.archetype(x, C) ? null : S.recognize(x, C, data.meta, Meta, T));
       return guesses.get(x);
@@ -210,12 +249,132 @@
         ? `<button class="btn primary" tabindex="-1" data-confirm="${esc(g.name)}">${esc(t('confirm_guess', { name: g.name }))}</button>` : '';
       body = `<div class="body">${head}${player}<div class="deck">${arch}${record}${side}</div><div class="row">${confirm}<button class="btn" tabindex="-1" data-dashboard>${esc(t('open_dashboard'))}</button></div></div>`;
     }
-    box.classList.toggle('open', open);
-    box.innerHTML = `<div class="bar" title="${esc(t('ov_move'))}">${GRIP}${summary}${toggle}</div>${body}`;
+    box.classList.toggle('open', open || libOpen);
+    const was = root.querySelector('[data-lib-list]'); // a redraw at each card drawn keeps the list where it was
+    const scrolled = was && [was.dataset.libList, was.scrollTop];
+    box.innerHTML = `<div class="bar" title="${esc(t('ov_move'))}">${GRIP}${summary}${libBtn}${toggle}</div>${body}${libOpen ? cardsBody(m, C, l, guess) : ''}`;
+    const ul = root.querySelector('[data-lib-list]');
+    if (ul && scrolled && ul.dataset.libList === scrolled[0]) ul.scrollTop = scrolled[1];
     host.hidden = false;
     shown = { id: m.id, phaseKey, open, current };
     place();
   }
+
+  // My library in the game being played (S.library), from what this tab sees of it: null when it shows another match.
+  // The main deck is the one I submitted when sideboarding for this game, else the deck registered for the match, else
+  // my deck's list.
+  function libraryOf(m, C) {
+    const st = board.id === m.id && board.state;
+    if (!st) return null;
+    const n = (st.matchScore && st.matchScore.gameNumber) || 1;
+    const sided = m.mains && m.mains[n];
+    const main = (sided && Object.keys(sided).length ? sided : null) || S.deckCounts((board.meta[m.id] || {}).myDeck) || S.mainOf(m, n, C);
+    const g = m.games.find((x) => x.n === n);
+    return S.library(main, st, board.seat, g ? S.cardAliases(g) : undefined);
+  }
+  // Below the bar during a game, one tab each: my library (S.library) or the opponent's cards, as a deck tracker shows
+  // them: the card's art, name and mana cost, by mana value with the lands last. Mine: the copies left and the chance each
+  // is the next draw, the ones gone greyed in place, and the lands left. Theirs: the most copies seen in one game of the
+  // match, then what their archetype often plays (endstep.cc's metagame) that they have not shown. The cards shown are
+  // looked up on Scryfall.
+  const COLOR = { W: '#e9dfb4', U: '#4f8fd6', B: '#9b8aa6', R: '#d8583f', G: '#4e9a5d' };
+  function cardsBody(m, C, l, guess) {
+    const info = data.cardInfo;
+    const size = l.size === null ? Object.values(l.left).reduce((a, b) => a + b, 0) : l.size;
+    const seen = {};
+    for (const p of S.opps(m)) for (const [name, k] of Object.entries(T.seenCards(m, p.seat))) seen[name] = Math.max(seen[name] || 0, k);
+    const theirs = data.settings.overlayLibraryTab === 'theirs';
+    const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+    const tab = (key, label, n) => `<button tabindex="-1" data-lib-tab="${key}" aria-pressed="${(key === 'theirs') === theirs}">${esc(label)}<b>${n}</b></button>`;
+    const row = (name, n, note) => {
+      const i = (Object.hasOwn(info, name) && info[name]) || null;
+      const c = !i || i.land ? '' : i.colors.length > 1 ? 'var(--gold)' : COLOR[i.colors] || '#a9a29a';
+      const cost = i && i.cost ? `<span class="cost">${S.manaSymbols(i.cost).map((u) => `<img alt="" src="${esc(u)}">`).join('')}</span>` : '';
+      return `<li data-card="${esc(name)}"${n === 0 ? ' class="gone"' : ''}${c ? ` style="--c:${c}"` : ''}><span class="art">${i && i.art ? `<img alt="" src="${esc(i.art)}" loading="lazy">` : ''}</span>`
+        + `<span class="nm"><span>${esc(name)}</span>${cost}</span><span class="n">${n === null ? '' : `<b>${n}</b>`}${note ? `<small>${esc(note)}</small>` : ''}</span></li>`;
+    };
+    let names;
+    let content;
+    if (!theirs) {
+      names = Object.keys(l.left);
+      const lands = names.filter((x) => Object.hasOwn(info, x) && info[x] && info[x].land).reduce((a, x) => a + l.left[x], 0);
+      const landLine = names.every((x) => Object.hasOwn(info, x)) ? `<p class="muted">${esc(t('ov_library_lands', { n: lands, p: S.percent(size ? lands / size : 0, I.locale) }))}</p>` : '';
+      const title = S.myDeck(m, C) || m.limitedDeck ? `<h3>${esc(S.deckName(m, C))}</h3>` : '';
+      content = `<div>${title}<p class="muted">${esc(I.tn('ov_library_left', size))}</p>${landLine}</div><ul data-lib-list="mine">`
+        + S.costOrder(names, info).map((x) => row(x, l.left[x], size ? S.percent(l.left[x] / size, I.locale) : '')).join('')
+        + `</ul>${l.off ? `<p class="muted">${esc(I.tn('ov_library_off', Math.abs(l.off)))}</p>` : ''}`;
+    } else {
+      const shown = Object.keys(seen);
+      const arch = S.archetype(m, C) || (guess(m) || {}).name;
+      const f = arch && data.meta && S.metaFormat(m, C, data.meta.formats);
+      const likely = S.likelyCards(f ? ((data.meta.byFormat[f] || {}).decks || []).find((d) => d.name === arch) : null, seen, Meta.norm);
+      names = [...shown, ...likely.map(([x]) => x)];
+      content = `<div>${arch ? `<h3>${esc(arch)}</h3>` : ''}<p class="muted">${esc(shown.length ? I.tn('ov_theirs_seen', sum(seen)) : t('ov_theirs_none'))}</p></div>`
+        + (shown.length ? `<ul data-lib-list="theirs">${S.costOrder(shown, info).map((x) => row(x, seen[x], '')).join('')}</ul>` : '')
+        + (likely.length ? `<div><h3>${esc(t('ov_theirs_likely'))}</h3><ul>${likely.map(([x, rate]) => row(x, null, S.percent(rate, I.locale))).join('')}</ul></div>` : '');
+    }
+    lookUp(names);
+    return `<div class="body lib"><div class="tabs">${tab('mine', t('ov_library'), size)}${tab('theirs', t('ov_theirs'), sum(seen))}</div>${content}</div>`;
+  }
+  // The cards shown, as Scryfall knows them (S.cardInfo), kept in chrome.storage for every page: one name a request, as
+  // the dashboard asks; a name Scryfall does not know is kept as such. After a failure (offline, the rate limit), none
+  // for 5 minutes.
+  let looking = false;
+  let lookAfter = 0;
+  async function lookUp(names) {
+    const todo = [...new Set(names)].filter((x) => !Object.hasOwn(data.cardInfo, x));
+    if (!todo.length || looking || Date.now() < lookAfter) return;
+    looking = true;
+    const found = {};
+    const keep = async () => {
+      if (!Object.keys(found).length || orphaned()) return;
+      Object.assign(data.cardInfo, found);
+      const { cardInfo: saved } = await chrome.storage.local.get('cardInfo');
+      await chrome.storage.local.set({ cardInfo: { ...S.obj(saved), ...found } });
+    };
+    try {
+      for (const [i, name] of todo.entries()) {
+        if (orphaned()) break;
+        const r = await fetch(`https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}`, { headers: { Accept: 'application/json' } });
+        if (r.status === 404) found[name] = false;
+        else if (!r.ok) throw new Error(String(r.status)); // 429: Scryfall asks to wait
+        else found[name] = S.cardInfo(await r.json());
+        if (i % 5 === 4) await keep(); // a long list fills in as it comes
+        await new Promise((res) => setTimeout(res, 120)); // Scryfall asks for 10 requests a second at most
+      }
+    } catch {
+      lookAfter = Date.now() + 5 * 60e3;
+    }
+    try { await keep(); } catch { /* extension reloaded */ }
+    looking = false;
+  }
+
+  // A card's image beside the panel while the pointer is on its line (outside the box: a redraw leaves it in place).
+  const preview = document.createElement('img');
+  preview.className = 'preview';
+  preview.alt = '';
+  preview.hidden = true;
+  root.appendChild(preview);
+  root.addEventListener('pointerover', (e) => {
+    const line = e.target.closest('[data-card]');
+    if (!line) { preview.hidden = true; return; }
+    const i = Object.hasOwn(data.cardInfo, line.dataset.card) && data.cardInfo[line.dataset.card];
+    preview.src = (i && i.img) || `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(line.dataset.card)}&format=image&version=normal`;
+    const r = box.getBoundingClientRect();
+    const left = r.left > 240; // beside the panel, on the side with room
+    Object.assign(preview.style, { bottom: `${Math.max(8, innerHeight - r.bottom)}px`, right: left ? `${innerWidth - r.left + 8}px` : 'auto', left: left ? 'auto' : `${r.right + 8}px` });
+    preview.hidden = false;
+  });
+  host.addEventListener('pointerleave', () => { preview.hidden = true; });
+  // Each game frame (content.js): drawn again only when the library shown changed, a burst of frames once.
+  let soon = null;
+  board.changed = () => {
+    if (!lib || soon) return;
+    soon = setTimeout(() => {
+      soon = null;
+      if (lib && !busy() && !orphaned() && JSON.stringify(libraryOf(lib.m, lib.C)) !== lib.key) render();
+    }, 100);
+  };
 
   // An empty field gives the match back to the automatic recognition, as in the dashboard.
   function save() {
@@ -266,6 +425,13 @@
     if (!shown || orphaned()) return;
     if (e.target.closest('[data-import-done]')) { chrome.storage.local.remove('historyImport'); return; }
     if (e.target.closest('[data-toggle]')) { choice = { key: shown.phaseKey, open: !shown.open }; render(); return; }
+    const libTab = e.target.closest('[data-lib-tab]');
+    if (e.target.closest('[data-library]') || libTab) {
+      data.settings = libTab ? { ...data.settings, overlayLibraryTab: libTab.dataset.libTab } : { ...data.settings, overlayLibrary: data.settings.overlayLibrary !== true };
+      chrome.storage.local.set({ settings: data.settings });
+      render();
+      return;
+    }
     if (e.target.closest('[data-close]')) { dismissed = shown.id; render(); return; }
     if (e.target.closest('[data-dashboard]')) { chrome.runtime.sendMessage({ openDashboard: true }).catch(() => {}); return; }
     if (e.target.closest('[data-save]')) { save(); return; }
@@ -323,7 +489,7 @@
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local' || orphaned()) return;
     let touched = false;
-    for (const [k, c] of Object.entries(changes)) if (/^(match|note):|^(decks|deckMerges|formatMoves|meta|settings|historyImport)$/.test(k)) { apply(k, c.newValue); touched = true; }
+    for (const [k, c] of Object.entries(changes)) if (/^(match|note):|^(decks|deckMerges|formatMoves|meta|settings|historyImport|cardInfo)$/.test(k)) { apply(k, c.newValue); touched = true; }
     if (touched && !busy()) render();
   });
   const tick = setInterval(() => { if (orphaned()) { clearInterval(tick); host.remove(); } else if (shown && !busy()) render(); }, 30e3); // the end card expires

@@ -7,6 +7,9 @@ Les releases sont numérotées **`X.Y`** et taguées `vX.Y` ; entre deux release
 
 ### Ajouté
 
+- Ta bibliothèque pendant une partie : dans le panneau sur endstep.cc, les cartes qui restent et la chance de piocher chacune.
+- Dans le panneau, chaque carte avec son illustration et son coût de mana, rangées par coût, les terrains à part ; la carte entière au survol.
+- Onglet « Ses cartes » : les cartes vues chez l'adversaire et celles que son archétype joue souvent et qu'il n'a pas encore montrées.
 - Synchro facultative entre appareils : menu Données, « Synchroniser mes appareils… », connexion par un code reçu par e-mail.
 - Un appareil sans match propose de se synchroniser ; sur Firefox, la synchro demande ton accord avant d'envoyer quoi que ce soit.
 

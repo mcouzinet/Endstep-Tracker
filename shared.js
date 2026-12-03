@@ -499,6 +499,7 @@
     else if (k === 'formatMoves') d.formatMoves = normalizeMoves(v); // decks moved to another format in the dashboard
     else if (k === 'meta') d.meta = v ? { formats: v.formats, byFormat: obj(v.byFormat) } : null;
     else if (k === 'settings') d.settings = obj(v);
+    else if (k === 'cardInfo') d.cardInfo = normalizeCardInfo(v);
     else return false;
     return true;
   }
@@ -526,6 +527,64 @@
     if (sided && Object.keys(sided).length) return sided;
     const d = myDeck(m, c);
     return deckCounts((d && d.cards) || (m.limitedDeck && m.limitedDeck.deck));
+  }
+  // My library as the game stands (the in-page panel): the game's main deck less every card of mine the game shows
+  // elsewhere, each card once by its id (a spell on the stack, not an ability whose card is on the battlefield). A card
+  // put back into the library leaves those zones and counts again. A card goes by the name it was first recorded under
+  // (alias: a transformed card shows its other face), or by one face of a main deck name ("Fire // Ice"). off: how many
+  // more cards the list has than the library the game counts (a hidden card of mine, another main deck than the one
+  // played). null without a main deck or my seat.
+  const LIBRARY_OUT = ['hand', 'battlefield', 'graveyard', 'exile', 'commandZone'];
+  function library(main, st, seat, alias = new Map()) {
+    const me = st && Array.isArray(st.players) && Number.isInteger(seat) && st.players[seat];
+    if (!main || !me) return null;
+    const left = { ...main };
+    const face = new Map();
+    for (const name of Object.keys(left)) for (const f of [name, ...name.split(' // ')]) if (!face.has(f)) face.set(f, name);
+    const ids = new Set();
+    const out = (c, zoneOwner) => {
+      if (!c || c.isToken || c.isCopyOfRealCard) return;
+      if (c.id !== undefined && c.id !== null) { if (ids.has(c.id)) return; ids.add(c.id); }
+      const owner = c.ownerId === undefined || c.ownerId === null || c.ownerId === '' ? zoneOwner : Number(c.ownerId);
+      const name = owner === seat && face.get(alias.get(c.id) || c.name);
+      if (name && left[name] > 0) left[name]--;
+    };
+    st.players.forEach((p, i) => { for (const z of LIBRARY_OUT) for (const c of (p && p[z]) || []) out(c, i); });
+    for (const s of st.stack || []) if (s && !s.isAbility) out(s.sourceCard, null);
+    const size = Number.isFinite(me.librarySize) ? me.librarySize : null;
+    return { left, size, off: size === null ? 0 : Object.values(left).reduce((a, b) => a + b, 0) - size };
+  }
+  // A card as the in-page panel shows it, from Scryfall's answer for its name: its front face's mana cost and whether it
+  // is a land, its mana value and colours, its art and its image (a face's where the card has none of its own).
+  const scryfallUrl = (u) => (typeof u === 'string' && /^https:\/\/[\w.-]+\.scryfall\.io\//.test(u) ? u : null);
+  function cardInfo(j) {
+    const face = (Array.isArray(j.card_faces) && obj(j.card_faces[0])) || {};
+    const pick = (k) => (j[k] !== undefined ? j[k] : face[k]);
+    const images = obj(j.image_uris || face.image_uris);
+    const colors = pick('colors');
+    return {
+      cost: String(pick('mana_cost') || '').split(' // ')[0], mv: Number.isFinite(j.cmc) ? j.cmc : 0,
+      colors: Array.isArray(colors) ? colors.filter((c) => /^[WUBRG]$/.test(c)).join('') : '',
+      land: /\bLand\b/.test(String(j.type_line || '').split(' // ')[0]), art: scryfallUrl(images.art_crop), img: scryfallUrl(images.normal),
+    };
+  }
+  // The cards the in-page panel looked up (key cardInfo) as read from storage: false for a name Scryfall does not know.
+  const normalizeCardInfo = (v) => Object.fromEntries(Object.entries(obj(v)).filter(([k]) => !(k in Object.prototype)).map(([k, i]) => [k, i && typeof i === 'object' ? {
+    cost: typeof i.cost === 'string' ? i.cost : '', mv: Number.isFinite(i.mv) ? i.mv : 0, colors: typeof i.colors === 'string' ? i.colors.replace(/[^WUBRG]/g, '') : '',
+    land: i.land === true, art: scryfallUrl(i.art), img: scryfallUrl(i.img) } : false]));
+  // A mana cost's symbols as Scryfall draws them: "{2}{W/U}" is 2.svg and WU.svg.
+  const manaSymbols = (cost) => [...String(cost || '').matchAll(/\{([0-9A-Z/½∞]{1,6})\}/g)].map((x) => `https://svgs.scryfall.io/card-symbols/${x[1].replace(/\//g, '')}.svg`);
+  // A deck tracker's order: spells by mana value, then the cards not looked up yet, then the lands; by name within.
+  function costOrder(names, info) {
+    const key = (n) => { const i = info[n]; return !i ? 1e5 : i.land ? 1e6 : i.mv; };
+    return [...names].sort((a, b) => key(a) - key(b) || a.localeCompare(b));
+  }
+  // The cards an archetype often plays (endstep.cc's metagame: the share of its lists with the card) that the opponent
+  // has not shown yet, the most played first. Basic lands say nothing.
+  function likelyCards(deck, seen, norm, min = 0.5, max = 8) {
+    const shown = new Set(Object.keys(obj(seen)).map(norm));
+    return Object.entries(obj(deck && deck.cards)).filter(([name, rate]) => rate >= min && !BASIC.test(name) && !shown.has(norm(name)))
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, max);
   }
   // A card's one name (c.canon, which the dashboard and the popup take from Scryfall): Beholder's Sleep Ray is Stifle.
   // Without it, the site's names. Applied when showing or exporting, never stored.
@@ -761,7 +820,7 @@
     esc, obj, normalizeMatch, normalizeNote, normalizeDecks, normalizeMerges, normalizeMoves, scoreText, pips, ago,
     HISTORY_IMPORT_MS, importing, opps, ladders, ladderScore, ladderTitle, ladderChip, num, vsAI, historyPairs, fillFromHistory, mergeMatch, myAccount, metBefore, colorsOf, gRes, onPlay, firstGame, matchOnPlay, tally, count, MIN_SAMPLE, percent, pct, wl, isLive,
     myDeck, mergedInto, sitePool, deckName, deckIds, siteFormat, formatKey, formatLabel, formatOf, commanderOf, archetype, oppKey, metaFormat, recognize, sessions, lastSession, DAY_START_MS, dayOf, days, afterTwoLosses, lastPlayed, sessionOpen, records, sideRecords,
-    deckCounts, mainOf, deckNames, sameDeck, CARD_NAMES, savedCardNames, canonCounts, cardAliases, gameCards, sideChanges, sidePlan, sideLine, cardStats, theirPlays, theirCardStats, landNames, landRecords,
+    deckCounts, mainOf, library, cardInfo, normalizeCardInfo, manaSymbols, costOrder, likelyCards, deckNames, sameDeck, CARD_NAMES, savedCardNames, canonCounts, cardAliases, gameCards, sideChanges, sidePlan, sideLine, cardStats, theirPlays, theirCardStats, landNames, landRecords,
     loadI18n, browserI18n, translator, applyStored, loadStore, dropTipLinks, newsDue, hasSiteAccess, askSiteAccess, browserName, feedbackUrl, feedbackLink,
   };
   if (typeof module === 'object' && module.exports) module.exports = Shared;

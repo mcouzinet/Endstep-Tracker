@@ -1061,6 +1061,39 @@
   "ov_side": {
     "message": "Il mio side abituale"
   },
+  "ov_library": {
+    "message": "Il mio grimorio"
+  },
+  "ov_library_left_one": {
+    "message": "{n} carta rimasta"
+  },
+  "ov_library_left_other": {
+    "message": "{n} carte rimaste"
+  },
+  "ov_library_off_one": {
+    "message": "Lista approssimativa: {n} carta di differenza"
+  },
+  "ov_library_off_other": {
+    "message": "Lista approssimativa: {n} carte di differenza"
+  },
+  "ov_library_lands": {
+    "message": "Terre: {n}, {p} di pescarne una"
+  },
+  "ov_theirs": {
+    "message": "Carte avversarie"
+  },
+  "ov_theirs_seen_one": {
+    "message": "{n} carta vista in questo match"
+  },
+  "ov_theirs_seen_other": {
+    "message": "{n} carte viste in questo match"
+  },
+  "ov_theirs_none": {
+    "message": "Nessuna carta vista finora."
+  },
+  "ov_theirs_likely": {
+    "message": "Giocate spesso, non ancora viste"
+  },
   "views": {
     "message": "Viste"
   },
