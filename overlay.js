@@ -122,6 +122,8 @@
     .lib li.gone { opacity: .4; }
     .lib li.gone small { visibility: hidden; }
     .lib h3 + ul { margin-top: -2px; }
+    .recs { display: grid; gap: 2px; }
+    .both .lib ul { max-height: min(22vh, 180px); }
     .preview { position: fixed; width: 220px; border-radius: 11px; box-shadow: 0 14px 34px -10px rgb(0 0 0 / .8); pointer-events: none; }
     .preview[hidden] { display: none; }
     @media (prefers-reduced-motion: no-preference) { .box { transition: width .15s cubic-bezier(.16, 1, .3, 1); } }
@@ -205,54 +207,61 @@
       : `<button class="icon" tabindex="-1" data-toggle aria-expanded="${open}" title="${esc(t(open ? 'ov_collapse' : 'ov_expand'))}" aria-label="${esc(t(open ? 'ov_collapse' : 'ov_expand'))}">${icon(open ? CHEVRON_DOWN : CHEVRON_UP)}</button>`;
     let body = '';
     let current = '';
-    if (open) {
+    let recs = ''; // my records against the player and their deck, atop my library while the matchup is folded
+    if (open || libOpen) {
       const a = S.archetype(m, C);
       const g = guess(m);
       const format = S.formatOf(m, C);
       const deck = S.deckName(m, C);
       const key = keyOf(m);
       current = a || (g ? g.name : '');
-      // The same suggestions as the dashboard: the archetypes I already typed, then the site's own names.
-      const names = new Set(Object.values(data.notes).map((n) => n.archetype).filter(Boolean));
-      if (data.meta) for (const f of Object.values(data.meta.byFormat)) for (const d of f.decks || []) names.add(d.name);
-      const button = (attr, label, d) => `<button class="icon" tabindex="-1" ${attr} title="${esc(label)}" aria-label="${esc(label)}">${icon(d)}</button>`;
-      const arch = edit ? `<div class="edit"><input list="archetypes" value="${esc(edit.value)}" placeholder="${esc(S.commanderOf(m) || t('archetype_placeholder'))}" aria-label="${esc(t('opp_archetype'))}">`
-          + `<button class="btn primary" tabindex="-1" data-save>${esc(t('ov_save'))}</button>${button('data-cancel', t('ov_cancel'), CROSS)}</div>`
-          + `<datalist id="archetypes">${[...names].sort((x, y) => x.localeCompare(y)).map((x) => `<option value="${esc(x)}">`).join('')}</datalist>`
-        : `<p class="arch"><span>${a ? `<span class="tag">${esc(a)}</span>`
-          : g ? `<span class="tag guess">${esc(g.name)}</span> <span class="muted">${esc(t('recognized_pct', { p: Math.round(g.p * 100) }))}</span>`
-            : `<span class="muted">${esc(t('popup_unknown_opp'))}</span>`}</span>${button('data-edit', t('ov_edit_archetype'), PENCIL)}</p>`;
-      const head = phase === 'after'
-        ? `<h2>${esc(t('ov_result_' + (m.result || 'D'), { score: S.scoreText(m), opp }))}${rating}</h2>`
-        : `<h2>${esc(t('ov_against', { opp }))}${rating}</h2>`;
       const same = S.sameDeck(m, C); // null while my deck is unknown and none of its cards seen: no record to give
       const vs = same ? list.filter((x) => x !== m && !S.vsAI(x) && S.formatOf(x, C) === format && keyOf(x) === key && same(x)) : [];
       const r = S.records(vs, now);
       const stat = (label, x) => `<p class="stats"><span>${esc(label)}${esc(t('colon'))}<b>${wl(x)}</b>${count(x) >= MIN_SAMPLE ? ` · ${pct(x)}` : ''}</span></p>`;
-      // Two blocks, so that no record reads as the other's. The player: my record against them, whatever they
-      // played, and their deck last time.
       const met = S.vsAI(m) ? [] : S.metBefore(m, list);
       const metRec = S.records(met, now).m;
-      const lastArch = met.length ? S.archetype(met[0], C) || (guess(met[0]) || {}).name : null;
-      const player = met.length ? `<div class="player">${count(metRec) ? stat(t('ov_vs_player', { opp }), metRec) : ''}`
-        + `<p class="muted">${esc(t(lastArch ? 'ov_last_arch' : 'ov_last', { arch: lastArch, when: S.ago(met[0].startedAt, I) }))}</p></div>` : '';
-      // Their deck: its name heads my record against it with my deck, then my usual side against it.
-      const record = key === '?' || !same ? '' : vs.some((x) => x.result)
-        ? `<div>${stat(key.startsWith('c:') ? t('ov_vs_colors', { colors: key.slice(2) }) : t('ov_vs_deck'), r.m)}<p class="muted">${esc(t('ov_with_deck', { deck }))}</p></div>`
-        : `<p class="muted">${esc(t('ov_first_deck', { deck }))}</p>`;
-      // Between two games of a Bo3: what I usually bring in and take out against this deck.
-      const plan = phase === 'between' && key !== '?' ? S.sidePlan(vs, C) : null;
-      const side = plan && plan.matches ? `<div><h3>${esc(t('ov_side'))}</h3><p class="side">${plan.in.length || plan.out.length
-        ? `${plan.in.length ? `<span class="in">${esc(S.sideLine(plan.in, 1))}</span>` : ''}${plan.out.length ? `<span class="out">${esc(S.sideLine(plan.out, -1))}</span>` : ''}`
-        : `<span>${esc(t('side_no_change'))}</span>`}<span class="muted">${esc(I.tn('side_over', plan.matches))}</span></p></div>` : '';
-      const confirm = phase === 'after' && !a && g && !edit
-        ? `<button class="btn primary" tabindex="-1" data-confirm="${esc(g.name)}">${esc(t('confirm_guess', { name: g.name }))}</button>` : '';
-      body = `<div class="body">${head}${player}<div class="deck">${arch}${record}${side}</div><div class="row">${confirm}<button class="btn" tabindex="-1" data-dashboard>${esc(t('open_dashboard'))}</button></div></div>`;
+      if (!open) {
+        recs = (count(metRec) ? stat(t('ov_vs_player', { opp }), metRec) : '')
+          + (key !== '?' && same && vs.some((x) => x.result) ? stat(key.startsWith('c:') ? t('ov_vs_colors', { colors: key.slice(2) }) : t('ov_vs_player', { opp: current }), r.m) : '');
+      } else {
+        // The same suggestions as the dashboard: the archetypes I already typed, then the site's own names.
+        const names = new Set(Object.values(data.notes).map((n) => n.archetype).filter(Boolean));
+        if (data.meta) for (const f of Object.values(data.meta.byFormat)) for (const d of f.decks || []) names.add(d.name);
+        const button = (attr, label, d) => `<button class="icon" tabindex="-1" ${attr} title="${esc(label)}" aria-label="${esc(label)}">${icon(d)}</button>`;
+        const arch = edit ? `<div class="edit"><input list="archetypes" value="${esc(edit.value)}" placeholder="${esc(S.commanderOf(m) || t('archetype_placeholder'))}" aria-label="${esc(t('opp_archetype'))}">`
+            + `<button class="btn primary" tabindex="-1" data-save>${esc(t('ov_save'))}</button>${button('data-cancel', t('ov_cancel'), CROSS)}</div>`
+            + `<datalist id="archetypes">${[...names].sort((x, y) => x.localeCompare(y)).map((x) => `<option value="${esc(x)}">`).join('')}</datalist>`
+          : `<p class="arch"><span>${a ? `<span class="tag">${esc(a)}</span>`
+            : g ? `<span class="tag guess">${esc(g.name)}</span> <span class="muted">${esc(t('recognized_pct', { p: Math.round(g.p * 100) }))}</span>`
+              : `<span class="muted">${esc(t('popup_unknown_opp'))}</span>`}</span>${button('data-edit', t('ov_edit_archetype'), PENCIL)}</p>`;
+        const head = phase === 'after'
+          ? `<h2>${esc(t('ov_result_' + (m.result || 'D'), { score: S.scoreText(m), opp }))}${rating}</h2>`
+          : `<h2>${esc(t('ov_against', { opp }))}${rating}</h2>`;
+        // Two blocks, so that no record reads as the other's. The player: my record against them, whatever they
+        // played, and their deck last time.
+        const lastArch = met.length ? S.archetype(met[0], C) || (guess(met[0]) || {}).name : null;
+        const player = met.length ? `<div class="player">${count(metRec) ? stat(t('ov_vs_player', { opp }), metRec) : ''}`
+          + `<p class="muted">${esc(t(lastArch ? 'ov_last_arch' : 'ov_last', { arch: lastArch, when: S.ago(met[0].startedAt, I) }))}</p></div>` : '';
+        // Their deck: its name heads my record against it with my deck, then my usual side against it.
+        const record = key === '?' || !same ? '' : vs.some((x) => x.result)
+          ? `<div>${stat(key.startsWith('c:') ? t('ov_vs_colors', { colors: key.slice(2) }) : t('ov_vs_deck'), r.m)}<p class="muted">${esc(t('ov_with_deck', { deck }))}</p></div>`
+          : `<p class="muted">${esc(t('ov_first_deck', { deck }))}</p>`;
+        // Between two games of a Bo3: what I usually bring in and take out against this deck.
+        const plan = phase === 'between' && key !== '?' ? S.sidePlan(vs, C) : null;
+        const side = plan && plan.matches ? `<div><h3>${esc(t('ov_side'))}</h3><p class="side">${plan.in.length || plan.out.length
+          ? `${plan.in.length ? `<span class="in">${esc(S.sideLine(plan.in, 1))}</span>` : ''}${plan.out.length ? `<span class="out">${esc(S.sideLine(plan.out, -1))}</span>` : ''}`
+          : `<span>${esc(t('side_no_change'))}</span>`}<span class="muted">${esc(I.tn('side_over', plan.matches))}</span></p></div>` : '';
+        const confirm = phase === 'after' && !a && g && !edit
+          ? `<button class="btn primary" tabindex="-1" data-confirm="${esc(g.name)}">${esc(t('confirm_guess', { name: g.name }))}</button>` : '';
+        body = `<div class="body">${head}${player}<div class="deck">${arch}${record}${side}</div><div class="row">${confirm}<button class="btn" tabindex="-1" data-dashboard>${esc(t('open_dashboard'))}</button></div></div>`;
+      }
     }
     box.classList.toggle('open', open || libOpen);
+    box.classList.toggle('both', open && libOpen); // the matchup unfolded above the library: a shorter list keeps it all in the window
     const was = root.querySelector('[data-lib-list]'); // a redraw at each card drawn keeps the list where it was
     const scrolled = was && [was.dataset.libList, was.scrollTop];
-    box.innerHTML = `<div class="bar" title="${esc(t('ov_move'))}">${GRIP}${summary}${libBtn}${toggle}</div>${body}${libOpen ? cardsBody(m, C, l, guess) : ''}`;
+    box.innerHTML = `<div class="bar" title="${esc(t('ov_move'))}">${GRIP}${summary}${libBtn}${toggle}</div>${body}${libOpen ? cardsBody(m, C, l, guess, recs) : ''}`;
     const ul = root.querySelector('[data-lib-list]');
     if (ul && scrolled && ul.dataset.libList === scrolled[0]) ul.scrollTop = scrolled[1];
     host.hidden = false;
@@ -278,7 +287,7 @@
   // match, then what their archetype often plays (endstep.cc's metagame) that they have not shown. The cards shown are
   // looked up on Scryfall.
   const COLOR = { W: '#e9dfb4', U: '#4f8fd6', B: '#9b8aa6', R: '#d8583f', G: '#4e9a5d' };
-  function cardsBody(m, C, l, guess) {
+  function cardsBody(m, C, l, guess, recs) {
     const info = data.cardInfo;
     const size = l.size === null ? Object.values(l.left).reduce((a, b) => a + b, 0) : l.size;
     const seen = {};
@@ -314,7 +323,7 @@
         + (likely.length ? `<div><h3>${esc(t('ov_theirs_likely'))}</h3><ul>${likely.map(([x, rate]) => row(x, null, S.percent(rate, I.locale))).join('')}</ul></div>` : '');
     }
     lookUp(names);
-    return `<div class="body lib"><div class="tabs">${tab('mine', t('ov_library'), size)}${tab('theirs', t('ov_theirs'), sum(seen))}</div>${content}</div>`;
+    return `<div class="body lib">${recs ? `<div class="recs">${recs}</div>` : ''}<div class="tabs">${tab('mine', t('ov_library'), size)}${tab('theirs', t('ov_theirs'), sum(seen))}</div>${content}</div>`;
   }
   // The cards shown, as Scryfall knows them (S.cardInfo), kept in chrome.storage for every page: one name a request, as
   // the dashboard asks; a name Scryfall does not know is kept as such. After a failure (offline, the rate limit), none

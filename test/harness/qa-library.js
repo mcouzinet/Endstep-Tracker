@@ -63,6 +63,14 @@ const state = (seq, me, opp = {}) => ({
       { name: 'Mono-Blue Tempo', registrations: 100, cards: { Counterspell: 1, 'Mystery Card': 0.4, 'Spell Pierce': 0.9, 'Delver of Secrets': 0.8, Island: 1 } },
       { name: 'Burn', registrations: 100, cards: { 'Lightning Bolt': 1, 'Goblin Guide': 1, Mountain: 1 } },
     ] } } });
+    // A match won against the same player two days ago, with the same deck, their deck tagged Mono-Blue Tempo.
+    const ago = Date.now() - 2 * 864e5;
+    await ext.evaluate((d) => chrome.storage.local.set(d), {
+      'match:qa-past': { v: 1, id: 'qa-past', status: 'complete', result: 'W', startedAt: ago, updatedAt: ago + 30 * 60e3, endedAt: ago + 30 * 60e3, formatId: 'modern', format: 'Modern',
+        mySeat: 0, players: [{ seat: 0, name: 'Me' }, { seat: 1, name: 'Brisbane' }], score: [1, 0], colors: {},
+        games: [{ n: 1, startedAt: ago, winnerSeat: 0, outcome: true, mulligans: {}, life: {}, log: [], seen: { 1: { Counterspell: [9] } }, drawn: { 'Lightning Bolt': [1], 'Goblin Guide': [2] } }] },
+      'note:qa-past': { archetype: 'Mono-Blue Tempo' },
+    });
 
     const p = await b.newPage();
     const errors = [];
@@ -125,6 +133,7 @@ const state = (seq, me, opp = {}) => ({
     assert.match(text, /(My library|Ma bibliothèque) 13 (Their cards|Ses cartes) 0 13 (cards left|cartes restantes) (Lands|Terrains) ?: 4, 31 ?% /, text);
     assert.match(text, /Goblin Guide 3 23 ?% Lava Spike 4 31 ?% Lightning Bolt 2 15 ?% Mountain 4 31 ?%/, text);
     assert.equal((await get('settings')).overlayLibrary, true, 'kept open for the next games');
+    assert.match(text, /^REC 13 (Your record vs|Ton bilan contre) Brisbane ?: ?1–0 (My library|Ma bibliothèque)/, 'my record against the player, atop the library');
     assert.ok(await has('li[data-card="Goblin Guide"] .art img[src^="https://cards.scryfall.io/art_crop/"]') && await has('li[data-card="Goblin Guide"] .cost img[src$="/R.svg"]'), 'art and mana cost');
     assert.equal((await get('cardInfo'))['Lava Spike'].mv, 1, 'kept for the next pages');
     await panelShot('qa-library.png');
@@ -160,9 +169,19 @@ const state = (seq, me, opp = {}) => ({
     assert.match(text, /(Their cards|Ses cartes) 3 Mono-Blue Tempo 3 (cards seen this match|cartes vues dans ce match) Counterspell 1 Mystery Card 1 Island 1 /, text);
     assert.match(text, /(Often played, not seen yet|Souvent jouées, pas encore vues) Spell Pierce 90 ?% Delver of Secrets 80 ?%/, text);
     assert.equal((await get('settings')).overlayLibraryTab, 'theirs');
+    assert.match(text, /^REC 12 (Your record vs|Ton bilan contre) Brisbane ?: ?1–0 (Your record vs|Ton bilan contre) Mono-Blue Tempo ?: ?1–0 /, 'and against their deck, once recognized');
     assert.equal((await get('cardInfo'))['Mystery Card'], false, 'unknown to Scryfall: not asked again');
     await panelShot('qa-library-theirs.png');
     assert.deepEqual([...looked].sort(), [...new Set(looked)].sort(), 'each card asked once');
+
+    // The matchup unfolded above the library: the records once, in the matchup, and the whole panel in the window.
+    await clickIn('[data-toggle]');
+    text = await panelText();
+    assert.equal(text.match(/(Your record vs|Ton bilan contre) Brisbane/g).length, 1, text);
+    assert.match(text, /(Against|Contre) Brisbane .*(My library|Ma bibliothèque)/, text);
+    assert.ok(await has('.box.both'));
+    assert.ok(await p.evaluate(() => document.getElementById('endstep-tracker-panel').getBoundingClientRect().top >= 0), 'its bar stays in the window');
+    await clickIn('[data-toggle]');
 
     // The game is over: no library between two games.
     await post('ws', JSON.stringify({ type: 'GAME_EVENT', matchId: MID, timestamp: Date.now(), payload: { type: 'GAME_OUTCOME', gameId: 'g1', sequenceNumber: 9, playerIndex: 0 } }));
