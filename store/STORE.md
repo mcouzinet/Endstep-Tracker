@@ -101,7 +101,7 @@ Non affilié à endstep.cc ni à Wizards of the Coast.
 
 - `storage` / `unlimitedStorage`: the match history (including full game logs) is stored locally in `chrome.storage.local`; a heavy user exceeds the default 10 MB quota.
 - `scripting`: after the extension is installed or updated, the background worker re-injects the tracker into endstep.cc tabs that are already open, so a match in progress is not lost.
-- Host permission `https://endstep.cc/*`: the only site the extension works on. The content script observes the game messages the site already exchanges with the browser (WebSocket) to build the match record, and shows a small panel with the user's own records and notes (in a closed shadow root, never focused, never acting on the game). It sends nothing of its own: when a ranked match starts it asks the site for the players' ratings (the request the site's player card makes), and when the user imports their history it loads the next pages the way the site does.
+- Host permission `https://endstep.cc/*`: the only site the extension works on. The content script observes the game messages the site already exchanges with the browser (WebSocket) to build the match record, and shows a small panel with the user's own records and notes (in a closed shadow root, never focused, never acting on the game). It sends nothing of its own: when a ranked match starts it asks the site for the players' ratings (the request the site's player card makes), and when the user imports their history it loads the next pages the way the site does. Once the user opens their library in the panel during a game, the cards it shows are looked up on Scryfall's public API (card names only) and their images and mana symbols loaded from Scryfall, as endstep.cc does for its own cards.
 - Content script in the page world (`world: MAIN`): the game state is only available by observing the site's own WebSocket, which is not accessible from the isolated world. The script is read-only: it reads the frames the site receives, and of the frames it sends only the user's own sideboarding choice between two games (the main deck submitted for the next game). It never alters anything; the only requests it makes are the site's own (the players' ratings when a ranked match starts, the next page of the user's history during an import).
 
 **Remote code**: No. All code is in the package.
@@ -172,6 +172,34 @@ The same `dist/safari/`, in a second wrapper app: `safari-ios/Endstep Tracker/En
 ## Release notes
 
 What changed for the user, to paste where a store asks for it: AMO ("Release notes" of the version), App Store ("What's New in This Version", on the Mac and iPhone versions). The Chrome Web Store has no such field; Edge gets the changelog link in its certification notes (`publish.sh`). Taken from `CHANGELOG.md`, newest first. The App Store gets its own notes, which never name another platform (Android, Chrome, Firefox, Edge): Apple refused the Mac 1.5 for "Firefox for Android" in What's New (guideline 2.3.10, accurate metadata).
+
+### 1.10 (EN)
+
+- Your library during a game, in the panel on endstep.cc: the cards left and the chance of drawing each, with their art and mana cost, sorted by cost.
+- "Their cards" tab in the panel: the opponent's cards seen, and those their deck often plays but hasn't shown yet.
+- Your ranked rating: a line in the dashboard, and each match's +/- in the history.
+- Fixed: with an unrecognized deck, the usual sideboarding and the record mixed different decks.
+
+### 1.10 (FR)
+
+- Ta bibliothèque pendant une partie, dans le panneau sur endstep.cc : les cartes qui restent et la chance de piocher chacune, avec leur illustration et leur coût de mana, rangées par coût.
+- Onglet « Ses cartes » dans le panneau : les cartes vues chez l'adversaire, et celles que son deck joue souvent sans les avoir montrées.
+- Ta cote en classé : une courbe dans le tableau de bord, et le +/- de chaque match dans l'historique.
+- Corrigé : avec un deck non reconnu, le side habituel et le bilan mélangeaient des decks différents.
+
+### 1.10 (App Store EN)
+
+- Your library during a game, in the panel on endstep.cc: the cards left and the chance of drawing each.
+- "Their cards" tab in the panel: the opponent's cards seen, and those their deck often plays but hasn't shown yet.
+- Your ranked rating: a line in the dashboard, and each match's +/- in the history.
+- Fixed: with an unrecognized deck, the usual sideboarding and the record mixed different decks.
+
+### 1.10 (App Store FR)
+
+- Ta bibliothèque pendant une partie, dans le panneau sur endstep.cc : les cartes qui restent et la chance de piocher chacune.
+- Onglet « Ses cartes » dans le panneau : les cartes vues chez l'adversaire, et celles que son deck joue souvent sans les avoir montrées.
+- Ta cote en classé : une courbe dans le tableau de bord, et le +/- de chaque match dans l'historique.
+- Corrigé : avec un deck non reconnu, le side habituel et le bilan mélangeaient des decks différents.
 
 ### 1.9 (EN)
 

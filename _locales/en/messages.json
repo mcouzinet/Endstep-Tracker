@@ -401,23 +401,17 @@
   "news_title": {
     "message": "New in {v}"
   },
-  "news_19_theirs": {
-    "message": "New “Their cards” tab: the opposing cards that cost you the most games."
+  "news_110_library": {
+    "message": "Your library during a game: in the panel on endstep.cc, the cards left and the chance of drawing each."
   },
-  "news_19_lands": {
-    "message": "Your record by lands in the opening hand, and after two losses in a row."
+  "news_110_theirs": {
+    "message": "“Their cards” tab: the opponent’s cards seen, and those their deck often plays but hasn’t shown yet."
   },
-  "news_19_days": {
-    "message": "The history by day, or as a list like before."
+  "news_110_rating": {
+    "message": "Your ranked rating: a line in the dashboard, and each match’s +/- in the history."
   },
-  "news_19_look": {
-    "message": "A clearer dashboard, with your deck as the page title."
-  },
-  "news_19_panel": {
-    "message": "Folded, the panel on endstep.cc only shows “REC”."
-  },
-  "news_19_fixes": {
-    "message": "Fixed: the end of a match missed after a page reload, the sideboard lost with several tabs open, and notes that could be erased."
+  "news_110_fixes": {
+    "message": "Fixed: with an unrecognized deck, the usual sideboarding and the record mixed different decks."
   },
   "news_all": {
     "message": "Full changelog (in French)"

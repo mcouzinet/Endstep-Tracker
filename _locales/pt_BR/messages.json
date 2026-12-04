@@ -401,23 +401,17 @@
   "news_title": {
     "message": "Novidades da {v}"
   },
-  "news_19_theirs": {
-    "message": "Nova aba “Cartas deles”: as cartas adversárias que mais te custam games."
+  "news_110_library": {
+    "message": "Seu grimório durante uma partida: no painel do endstep.cc, as cartas que restam e a chance de comprar cada uma."
   },
-  "news_19_lands": {
-    "message": "Seu saldo conforme os terrenos na mão inicial, e após duas derrotas seguidas."
+  "news_110_theirs": {
+    "message": "Aba “Cartas do oponente”: as cartas vistas do oponente, e as que o deck dele costuma jogar sem ter mostrado ainda."
   },
-  "news_19_days": {
-    "message": "O histórico por dia, ou em lista como antes."
+  "news_110_rating": {
+    "message": "Seu rating no ranqueado: uma curva no painel, e o +/- de cada partida no histórico."
   },
-  "news_19_look": {
-    "message": "Um painel mais claro, com seu deck como título."
-  },
-  "news_19_panel": {
-    "message": "Recolhido, o painel no endstep.cc mostra só “REC”."
-  },
-  "news_19_fixes": {
-    "message": "Corrigido: o fim de uma partida perdido ao recarregar a página, o side perdido com várias abas, e notas que podiam ser apagadas."
+  "news_110_fixes": {
+    "message": "Corrigido: com um deck não reconhecido, o side habitual e os resultados misturavam decks diferentes."
   },
   "news_all": {
     "message": "Changelog completo (em francês)"

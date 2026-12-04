@@ -2,34 +2,58 @@
 # Builds dist/endstep-tracker-<version>[-firefox|-safari].zip for the stores: runtime files only, without the Coach
 # (the coach lives in Endstep-coach/extension-coach and is never in this repository; the leak check below stays as a guard).
 # Usage: ./release.sh [chrome|firefox|safari]   (chrome by default; the Chrome zip also serves Edge)
+# SYNC=1 keeps the sync (2.0) in the package: for qa-sync.js --firefox until 2.0 ships it.
 # safari also leaves the package in dist/safari/, which the Xcode projects reference (Mac in safari/, iPhone in safari-ios/):
 # run it before archiving.
 set -e
 cd "$(dirname "$0")"
 target=${1:-chrome}
+sync=${SYNC:-0}
 v=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' manifest.json)
 suffix=$([ "$target" = chrome ] || echo "-$target")
 out="$PWD/dist/endstep-tracker-$v$suffix.zip"
 mkdir -p dist && rm -f "$out"
 if [ "$target" = safari ]; then stage="$PWD/dist/safari"; rm -rf "$stage"; mkdir -p "$stage"; else stage=$(mktemp -d); fi
-cp -R manifest.json background.js telemetry.js sync.js hook.js tracker.js content.js dashboard.js meta.js shared.js theme.css popup.html popup.js overlay.js _locales "$stage"/
+cp -R manifest.json background.js telemetry.js hook.js tracker.js content.js dashboard.js meta.js shared.js theme.css popup.html popup.js overlay.js _locales "$stage"/
 mkdir "$stage/icons" && cp icons/*.png "$stage/icons/"
 [ "$target" = safari ] || rm "$stage/icons/icon-1024.png"
 cp dashboard.html "$stage/"
+[ "$sync" = 1 ] && cp sync.js "$stage/"
 # Development-only code (the Coach loader, the decision journal) sits between "// dev-only {" and "// } dev-only":
 # left out of every store build. After that no file may mention the coach, and every script must still parse.
-for f in "$stage"/*.js; do sed -i '' '/\/\/ dev-only {/,/\/\/ } dev-only/d' "$f"; node --check "$f"; done
+# The sync, until 2.0, likewise: between "sync {" and "} sync" in the scripts and the dashboard, out with sync.js and its
+# strings (the Xcode projects list sync.js: Safari gets an empty one); nothing may still lead to it.
+for f in "$stage"/*.js; do
+  sed -i '' '/\/\/ dev-only {/,/\/\/ } dev-only/d' "$f"
+  [ "$sync" = 1 ] || sed -i '' '/\/\/ sync {/,/\/\/ } sync/d' "$f"
+  node --check "$f"
+done
 if grep -ril coach "$stage" >/dev/null; then echo "coach mentioned in: $(grep -ril coach "$stage" | tr '\n' ' ')"; exit 1; fi
+if [ "$sync" != 1 ]; then
+  sed -i '' -e '/<!-- sync { -->/,/<!-- } sync -->/d' -e '/\/\* sync {/,/\/\* } sync \*\//d' "$stage/dashboard.html"
+  node -e '
+    const fs = require("fs");
+    for (const l of fs.readdirSync(process.argv[1])) {
+      const p = `${process.argv[1]}/${l}/messages.json`, m = JSON.parse(fs.readFileSync(p, "utf8"));
+      for (const k of Object.keys(m)) if (/sync/.test(k)) delete m[k];
+      fs.writeFileSync(p, JSON.stringify(m, null, 2) + "\n");
+    }
+  ' "$stage/_locales"
+  [ "$target" = safari ] && echo '// The sync comes with 2.0.' > "$stage/sync.js"
+  if grep -rlE 'EndstepSync|endstep-sync|openSync|data-action="sync"|sync\.js|sync_' "$stage" >/dev/null; then echo "sync left in: $(grep -rlE 'EndstepSync|endstep-sync|openSync|data-action="sync"|sync\.js|sync_' "$stage" | tr '\n' ' ')"; exit 1; fi
+fi
 if [ "$target" = firefox ]; then
   # Firefox has no background service worker (event page instead), needs a gecko id, and AMO requires the
   # data-collection declaration: nothing is required; the anonymous usage statistics (telemetry.js) are the optional
-  # "technicalAndInteraction" kind, which Firefox offers at install time and telemetry.js checks before sending; the sync
-  # sends the e-mail address and the matches ("personallyIdentifyingInfo", "websiteContent"), asked at sign-in (sync.js).
-  node -e '
+  # "technicalAndInteraction" kind, which Firefox offers at install time and telemetry.js checks before sending.
+  # With the sync (2.0): "shared.js", "sync.js" before background.js, and the optional "personallyIdentifyingInfo",
+  # "websiteContent" (the e-mail address and the matches, asked at sign-in by sync.js).
+  SYNC=$sync node -e '
     const fs = require("fs"), p = process.argv[1], m = JSON.parse(fs.readFileSync(p, "utf8"));
+    const sync = process.env.SYNC === "1";
     delete m.minimum_chrome_version;
-    m.background = { scripts: ["telemetry.js", "shared.js", "sync.js", "background.js"] };
-    m.browser_specific_settings = { gecko: { id: "endstep-tracker@mcouzinet.github.io", strict_min_version: "143.0", data_collection_permissions: { required: ["none"], optional: ["technicalAndInteraction", "personallyIdentifyingInfo", "websiteContent"] } }, gecko_android: { strict_min_version: "143.0" } }; // 143 for storage.getKeys
+    m.background = { scripts: ["telemetry.js", ...(sync ? ["shared.js", "sync.js"] : []), "background.js"] };
+    m.browser_specific_settings = { gecko: { id: "endstep-tracker@mcouzinet.github.io", strict_min_version: "143.0", data_collection_permissions: { required: ["none"], optional: ["technicalAndInteraction", ...(sync ? ["personallyIdentifyingInfo", "websiteContent"] : [])] } }, gecko_android: { strict_min_version: "143.0" } }; // 143 for storage.getKeys
     fs.writeFileSync(p, JSON.stringify(m, null, 2) + "\n");
   ' "$stage/manifest.json"
 fi

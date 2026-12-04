@@ -170,8 +170,9 @@
       const saved = await chrome.storage.local.get(['match:' + id, 'dec:' + id, 'deletedMatches']);
       if (S.obj(saved.deletedMatches)[id]) { ignored.add(id); return; } // deleted from the dashboard before this page was loaded
       if (saved['match:' + id]) store.set(id, { rec: saved['match:' + id], rt: {}, dec: saved['dec:' + id] || {} });
-      // A new match: signed in, what my other devices played since comes down for the panel's record (background.js).
+      // sync { A new match: signed in, what my other devices played since comes down for the panel's record (background.js).
       else if (!orphaned()) try { chrome.runtime.sendMessage({ sync: 'soon' }).catch(() => {}); } catch { /* extension reloaded */ }
+      // } sync
     }
     const entry = T.handle(store, f, ctx, Number.isFinite(f.timestamp) ? f.timestamp : Date.now());
     if (!entry) return;

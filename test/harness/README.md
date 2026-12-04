@@ -3,6 +3,7 @@
 Scripts Puppeteer utilisés pendant le développement. Chrome for Testing et puppeteer-core sont pris aux chemins de
 `browser.js` (ceux de ce Mac ; `CHROME` et `PUPPETEER_CORE` dans l'environnement pour d'autres), qui sert aussi aux
 scripts de `store/` et `safari/`. Ils écrivent leurs captures dans ce dossier.
+Ceux qui chargent la vraie extension prennent un paquet des stores décompressé avec `EXT=<dossier>` (sans synchro jusqu’à la 2.0) ; `qa-sync.js --firefox` construit le sien avec `SYNC=1 ./release.sh firefox`.
 
 - `gen-demo.js` : génère des données de démo + les pages `harness-*.html` (dashboard réel avec `chrome.storage` simulé et le métagame Modern servi depuis `meta-Modern.json`). La racine du dépôt est prise depuis le dossier du script : une copie de travail (worktree) teste son propre code. Les pages exposent les globales du tableau de bord (`matches`, `render`, `S`, `state`, `cardNames`) à `page.evaluate`.
 - `shots.js` : captures du tableau de bord (large, étroit, détail, menu, vide, filtres, anglais).

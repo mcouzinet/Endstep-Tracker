@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { puppeteer, CHROME } = require('./browser.js');
-const EXT = path.resolve(__dirname, '../..');
+const EXT = process.env.EXT || path.resolve(__dirname, '../..'); // EXT=<folder>: an unzipped store package
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {

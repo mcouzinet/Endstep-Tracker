@@ -383,7 +383,7 @@ $('#promo-wz-close').addEventListener('click', () => {
 
 // What's new after an update to a release, on every browser, until closed. A release adds its entry here (message
 // keys, every language in _locales); only the newest unseen one shows (S.newsDue), so an older entry is dead and goes.
-const NEWS = { '1.9': ['news_19_theirs', 'news_19_lands', 'news_19_days', 'news_19_look', 'news_19_panel', 'news_19_fixes'] };
+const NEWS = { '1.10': ['news_110_library', 'news_110_theirs', 'news_110_rating', 'news_110_fixes'] };
 let newsAt = null; // the release whose news is shown
 // A store review, asked once enough matches are recorded (not imported, not against the AI, not live), until answered,
 // and never on the page load that shows the news. Not on Safari: Apple forbids custom review prompts (guideline 5.6.1).
@@ -1600,8 +1600,11 @@ function onboarding() {
       <a class="btn primary" href="https://endstep.cc" target="_blank" rel="noopener">${esc(t('open_endstep'))}<svg class="i"><use href="#i-external"/></svg></a>
       <button class="btn" data-action="import-history"><svg class="i"><use href="#i-history"/></svg>${esc(t('import_history'))}</button>
       <button class="btn" data-action="import"><svg class="i"><use href="#i-upload"/></svg>${esc(t('import_backup_btn'))}</button>
-    </div>
-    <p>${esc(t('onboard_sync_q'))} <button class="link" data-action="sync">${esc(t('onboard_sync'))}</button></p>
+    </div>${
+    // sync {
+    `<p>${esc(t('onboard_sync_q'))} <button class="link" data-action="sync">${esc(t('onboard_sync'))}</button></p>` +
+    // } sync
+    ''}
   </li>`;
 }
 
@@ -1913,9 +1916,15 @@ const ACTIONS = {
   },
   feedback: () => chrome.tabs.create({ url: S.feedbackLink(I18N.locale) }),
   access: () => S.askSiteAccess().then(checkAccess),
+  // sync {
   sync: () => openSync(),
+  // } sync
   clear: async () => {
-    if (!confirm(t(signedIn() ? 'confirm_clear_synced' : 'confirm_clear'))) return; // signed in, the deletions reach every device
+    let ask = 'confirm_clear';
+    // sync {
+    if (signedIn()) ask = 'confirm_clear_synced'; // signed in, the deletions reach every device
+    // } sync
+    if (!confirm(t(ask))) return;
     const all = await chrome.storage.local.get(null);
     const prefixes = ['match:', 'note:', 'dec:', 'plan:' /* the side plans typed by hand before 1.0 */, ...(addon ? addon.prefixes : [])];
     await chrome.storage.local.remove(Object.keys(all).filter((k) => k === 'deletedMatches' || k === 'deckMerges' || k === 'formatMoves' || prefixes.some((p) => k.startsWith(p)))); // all gone: an import brings everything back
@@ -2287,7 +2296,9 @@ document.addEventListener('focusout', (e) => {
 });
 document.addEventListener('selectionchange', () => { if (pending) flushPending(); });
 addEventListener('scroll', hidePreview, { passive: true });
-// --- the optional sync (2.0): sync.js, run by background.js; here, the account and what the sync is doing ---
+// sync { --- the optional sync (2.0): sync.js, run by background.js; here, the account and what the sync is doing ---
+// Every piece of the sync sits between "sync {" and "} sync" markers: release.sh leaves them out of the store packages
+// until 2.0.
 const Sync = self.EndstepSync.create({ storage: chrome.storage.local, fetch: (...a) => fetch(...a), S });
 let syncAcct = null; // storage's `sync`: { token, email, device, at, running, error, tooBig }, or { email, error } once signed out by the server
 let syncStep = null; // { email } while the code mailed there is awaited
@@ -2426,6 +2437,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncSoon(); });
 setInterval(() => { if (!document.hidden) syncSoon(); }, 5 * 60e3);
 setInterval(renderSyncSub, 60e3); // "2 minutes ago" kept true
+// } sync
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
@@ -2449,7 +2461,9 @@ setInterval(renderHeader, 60e3); // keep "il y a…" and the live pill fresh
   // } dev-only
   await load();
   checkAccess();
+  // sync {
   syncAcct = (await chrome.storage.local.get('sync')).sync || null;
   renderSyncSub();
   syncSoon();
+  // } sync
 })();

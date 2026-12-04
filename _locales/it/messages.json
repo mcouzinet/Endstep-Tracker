@@ -401,23 +401,17 @@
   "news_title": {
     "message": "Novità della {v}"
   },
-  "news_19_theirs": {
-    "message": "Nuova scheda «Le loro carte»: le carte avversarie che ti costano più game."
+  "news_110_library": {
+    "message": "Il tuo grimorio durante una partita: nel pannello su endstep.cc, le carte rimaste e la probabilità di pescare ognuna."
   },
-  "news_19_lands": {
-    "message": "Il tuo bilancio secondo le terre nella mano iniziale, e dopo due sconfitte di fila."
+  "news_110_theirs": {
+    "message": "Scheda «Carte avversarie»: le carte viste all’avversario, e quelle che il suo deck gioca spesso senza averle ancora mostrate."
   },
-  "news_19_days": {
-    "message": "La cronologia per giorno, o in elenco come prima."
+  "news_110_rating": {
+    "message": "Il tuo rating in ranked: una curva nella dashboard, e il +/- di ogni match nella cronologia."
   },
-  "news_19_look": {
-    "message": "Una dashboard più chiara, con il tuo deck come titolo."
-  },
-  "news_19_panel": {
-    "message": "Chiuso, il pannello su endstep.cc mostra solo «REC»."
-  },
-  "news_19_fixes": {
-    "message": "Corretto: la fine di un match persa dopo aver ricaricato la pagina, il side perso con più schede, e note che potevano cancellarsi."
+  "news_110_fixes": {
+    "message": "Corretto: con un deck non riconosciuto, il side abituale e il bilancio mescolavano deck diversi."
   },
   "news_all": {
     "message": "Changelog completo (in francese)"

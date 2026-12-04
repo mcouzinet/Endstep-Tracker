@@ -3,7 +3,9 @@
 // Statistics must never cost the rest of this file: a telemetry.js left out of the Xcode projects stopped it all in Safari.
 if (typeof importScripts === 'function') {
   try { importScripts('telemetry.js'); } catch (e) { console.warn('[endstep-tracker] no usage statistics', e); }
+  // sync { 2.0: left out of the store packages by release.sh until then
   try { importScripts('shared.js', 'sync.js'); } catch (e) { console.warn('[endstep-tracker] no sync', e); }
+  // } sync
 }
 
 // The toolbar icon opens popup.html. The popup and the in-page panel ask for the dashboard here: bring back its tab
@@ -62,7 +64,7 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
   chrome.action.setBadgeText({ tabId: sender.tab.id, text: msg.live ? 'REC' : '' });
 });
 
-// The optional sync (sync.js), run here only, for the whole browser. Signed out, it sends nothing.
+// sync { The optional sync (sync.js), run here only, for the whole browser. Signed out, it sends nothing.
 // When: a few seconds after a match, a note or a deck changes (a match in play waits for its end); when the dashboard,
 // the popup or a new match asks; and at most every 15 minutes while the browser is in use (this worker wakes up).
 if (self.EndstepSync && self.EndstepShared) {
@@ -93,3 +95,4 @@ if (self.EndstepSync && self.EndstepShared) {
   });
   wake();
 }
+// } sync

@@ -60,7 +60,7 @@
     .menu-version { margin: 4px 10px 2px; font-size: 11px; } /* which build is loaded, at a glance */
     .menu-sub { display: block; font-size: 11px; color: var(--ink-3); }
     .menu-sub.error { color: var(--danger); }
-    /* The sync's window: sign in with a code, then the state of the sync and the devices */
+    /* sync { the sync's window (2.0, left out of the store packages by release.sh): sign in with a code, then the state of the sync and the devices */
     .sync { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 18px 20px 20px; border: 1px solid var(--line-strong); border-radius: var(--radius);
       background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop); }
     .sync::backdrop { background: rgb(0 0 0 / .6); }
@@ -78,6 +78,7 @@
     .sync-devices li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
     .sync-devices small { display: block; font-size: 12px; color: var(--ink-3); }
     .sync .row.sync-foot { justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--line); }
+    /* } sync */
 
     /* ---- filters ---- */
     .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-bottom: 20px; }
@@ -587,8 +588,10 @@
       <button id="data-btn" class="btn" popovertarget="data-menu" data-i18n-attr="title:data_menu"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg><span class="vh" data-i18n="data_menu"></span></button>
       </div>
       <div id="data-menu" class="menu" popover>
+        <!-- sync { -->
         <button data-action="sync"><svg class="i"><use href="#i-devices"/></svg><span><span data-i18n="sync_menu"></span><small id="sync-sub" class="menu-sub" hidden></small></span></button>
         <hr>
+        <!-- } sync -->
         <button data-action="export-json"><svg class="i"><use href="#i-download"/></svg><span data-i18n="export_json"></span></button>
         <button data-action="export-csv"><svg class="i"><use href="#i-table"/></svg><span data-i18n="export_csv"></span></button>
         <button data-action="share-stats"><svg class="i"><use href="#i-image"/></svg><span data-i18n="share_stats"></span></button>
@@ -709,10 +712,12 @@
   </main>
 
   <aside id="drawer" class="drawer" hidden aria-labelledby="drawer-title"></aside>
+  <!-- sync { -->
   <dialog id="sync" class="sync" aria-labelledby="sync-title">
     <header><h2 id="sync-title" data-i18n="sync_title"></h2><button class="icon-btn" data-sync="close" data-i18n-attr="title:drawer_close,aria-label:drawer_close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header>
     <div id="sync-body" class="sync-body"></div>
   </dialog>
+  <!-- } sync -->
   <datalist id="archetypes"></datalist>
   <div id="preview" class="preview" hidden></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -720,7 +725,9 @@
   <script src="tracker.js"></script>
   <script src="meta.js"></script>
   <script src="shared.js"></script>
+  <!-- sync { -->
   <script src="sync.js"></script>
+  <!-- } sync -->
   <script src="dashboard.js"></script>
 <div id="info-pop" class="info-pop" popover="manual" aria-live="polite"></div>
 </body>

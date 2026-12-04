@@ -8,7 +8,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { puppeteer, CHROME } = require('./browser.js');
-const EXT = path.resolve(__dirname, '../..');
+const EXT = process.env.EXT || path.resolve(__dirname, '../..'); // EXT=<folder>: an unzipped store package
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const recorded = { v: 1, id: 'm-rec', status: 'complete', result: 'L', startedAt: Date.parse('2026-09-20T20:00:00Z'), updatedAt: Date.parse('2026-09-20T20:30:00Z'),

@@ -28,7 +28,7 @@ process.emitWarning = (w, ...rest) => (/SQLite/.test(String(w)) ? undefined : wa
   const browsers = [];
   let fxBuild = null;
   if (FX) { // the Firefox package, as the store gets it
-    const zip = require('child_process').execFileSync(path.join(EXT, 'release.sh'), ['firefox'], { encoding: 'utf8' }).split(':')[0].trim();
+    const zip = require('child_process').execFileSync(path.join(EXT, 'release.sh'), ['firefox'], { encoding: 'utf8', env: { ...process.env, SYNC: '1' } }).split(':')[0].trim();
     fxBuild = fs.mkdtempSync(path.join(os.tmpdir(), 'endstep-fx-'));
     require('child_process').execFileSync('unzip', ['-q', zip, '-d', fxBuild]);
     // WebDriver BiDi does not open moz-extension:// pages itself (nor sees where a page went): a web page goes there, once

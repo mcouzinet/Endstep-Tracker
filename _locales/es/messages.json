@@ -401,23 +401,17 @@
   "news_title": {
     "message": "Novedades de la {v}"
   },
-  "news_19_theirs": {
-    "message": "Nueva pestaña «Sus cartas»: las cartas rivales que más games te cuestan."
+  "news_110_library": {
+    "message": "Tu biblioteca durante una partida: en el panel de endstep.cc, las cartas que quedan y la probabilidad de robar cada una."
   },
-  "news_19_lands": {
-    "message": "Tu balance según las tierras en la mano inicial, y tras dos derrotas seguidas."
+  "news_110_theirs": {
+    "message": "Pestaña «Sus cartas»: las cartas vistas del rival, y las que su deck suele jugar sin haberlas mostrado aún."
   },
-  "news_19_days": {
-    "message": "El historial por día, o en lista como antes."
+  "news_110_rating": {
+    "message": "Tu rating en ranked: una curva en el panel, y el +/- de cada match en el historial."
   },
-  "news_19_look": {
-    "message": "Un panel más claro, con tu deck como título."
-  },
-  "news_19_panel": {
-    "message": "Plegado, el panel en endstep.cc solo muestra «REC»."
-  },
-  "news_19_fixes": {
-    "message": "Corregido: el final de un match perdido al recargar la página, el side perdido con varias pestañas, y notas que podían borrarse."
+  "news_110_fixes": {
+    "message": "Corregido: con un deck no reconocido, el side habitual y el balance mezclaban decks distintos."
   },
   "news_all": {
     "message": "Registro de cambios completo (en francés)"
