@@ -767,6 +767,21 @@
   "rating_provisional": {
     "message": "provisional"
   },
+  "ladder_title": {
+    "message": "Your rating in {format}"
+  },
+  "ladder_since": {
+    "message": "{delta} since {date}"
+  },
+  "ladder_after": {
+    "message": "after this match"
+  },
+  "ladder_note": {
+    "message": "As each ranked match started, whatever the deck."
+  },
+  "ladder_label": {
+    "message": "Your rating in {format}: {from} to {to} over {n} ranked matches"
+  },
   "popup_live": {
     "message": "In progress against {opp}"
   },

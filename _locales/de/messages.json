@@ -767,6 +767,21 @@
   "rating_provisional": {
     "message": "vorläufig"
   },
+  "ladder_title": {
+    "message": "Deine Wertung in {format}"
+  },
+  "ladder_since": {
+    "message": "{delta} seit {date}"
+  },
+  "ladder_after": {
+    "message": "nach diesem Match"
+  },
+  "ladder_note": {
+    "message": "Zu Beginn jedes Ranked-Matches, egal mit welchem Deck."
+  },
+  "ladder_label": {
+    "message": "Deine Wertung in {format}: {from} bis {to} über {n} Ranked-Matches"
+  },
   "popup_live": {
     "message": "Läuft gegen {opp}"
   },

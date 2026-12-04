@@ -767,6 +767,21 @@
   "rating_provisional": {
     "message": "provisório"
   },
+  "ladder_title": {
+    "message": "Seu rating em {format}"
+  },
+  "ladder_since": {
+    "message": "{delta} desde {date}"
+  },
+  "ladder_after": {
+    "message": "depois desta partida"
+  },
+  "ladder_note": {
+    "message": "No início de cada partida ranqueada, com qualquer deck."
+  },
+  "ladder_label": {
+    "message": "Seu rating em {format}: de {from} a {to} em {n} partidas ranqueadas"
+  },
   "popup_live": {
     "message": "Em andamento contra {opp}"
   },

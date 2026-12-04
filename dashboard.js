@@ -611,7 +611,9 @@ function renderView() {
   const cmp = base ? { label: t('version_n', { n: base.n }), list: scoped(base.key) } : null;
   renderFilters(s, shown, list, vs, v);
   renderDeckTools(s);
-  renderGlance(stats, cmp);
+  account = S.myAccount(matches);
+  ladderSteps = S.ladderSteps(matches, account, formatOf);
+  renderGlance(stats, cmp, s);
   renderVersions(vs, cur, prev, base);
   renderOverview(stats);
   if (state.tab === 'matchups') renderLands(stats); // every log of every match: only when it shows
@@ -623,7 +625,7 @@ function renderView() {
     renderBreakdown('#by-deck', stats, (m) => [JSON.stringify([formatOf(m), deckName(m)]), esc(deckName(m)), deckName(m), s.format === null ? formatOf(m) : ''], 'deck');
   }
   $('#history').classList.toggle('one-deck', s.deck !== null);
-  if (state.tab === 'history') { account = S.myAccount(matches); renderMatches(list, shown); }
+  if (state.tab === 'history') renderMatches(list, shown);
   renderDrawer(s, stats, vs);
 }
 
@@ -1033,7 +1035,7 @@ function renderTheirCards(s, list) {
 
 // --- at a glance: the win rate in matches and the latest FORM matches, each one detailed on hover ---
 const FORM = 20;
-function renderGlance(list, cmp) {
+function renderGlance(list, cmp, s) {
   const el = $('#glance');
   const done = list.filter((x) => x.result && !isLive(x)).sort((a, b) => a.startedAt - b.startedAt);
   el.hidden = !done.length;
@@ -1065,27 +1067,103 @@ function renderGlance(list, cmp) {
   const square = (x) => `<button type="button" class="${esc(x.result)}" data-show="${esc(x.id)}" aria-label="${esc([resultLabel(x.result), scoreText(x), oppLabel(x), archetype(x)].filter(Boolean).join(' · '))}"><i></i></button>`;
   el.innerHTML = `${infoBtn('info_glance')}<div class="glance-head"><div class="hero">${hero}</div><dl class="glance-facts">${facts}</dl></div>
     <div class="glance-form"><h3>${esc(t('recent_form', { n: Math.min(FORM, n) }))}</h3><div class="form-strip">${done.slice(-FORM).map(square).join('')}</div>
-    <div class="form-tip" hidden></div></div>`;
+    <div class="form-tip" hidden></div></div>${ladderChart(s)}`;
 }
 // A square's card, on hover or keyboard focus: the result, the opponent, their archetype, my deck and the format, when.
 function formCard(e) {
   const b = e.target.closest && e.target.closest('.form-strip button');
-  const tip = $('#glance .form-tip');
+  const tip = $('#glance .glance-form .form-tip');
   if (!tip) return;
   const m = b && matches.find((x) => x.id === b.dataset.show);
   if (!m) { tip.hidden = true; return; }
+  tip.innerHTML = matchTip(m);
+  const box = tip.parentElement.getBoundingClientRect();
+  const r = b.getBoundingClientRect();
+  placeTip(tip, r.left + r.width / 2 - box.left, r.top - box.top);
+}
+function matchTip(m) {
   const arch = archetype(m) || (guessFor(m) || {}).name;
-  tip.innerHTML = `<p class="form-tip-head">${resultBadge(m)} <b>${esc(scoreText(m))}</b></p>`
+  return `<p class="form-tip-head">${resultBadge(m)} <b>${esc(scoreText(m))}</b></p>`
     + `<p><span class="opp-name">${esc(t('ov_against', { opp: oppLabel(m) }))}</span> ${pips(colorsOf(m))}</p>`
     + (arch ? `<p><span class="tag${archetype(m) ? '' : ' guess'}">${esc(arch)}</span></p>` : '')
     + `<p class="muted">${esc(deckName(m))} · ${esc(fmt(m))}</p><p class="muted">${esc(ago(m.startedAt))}</p>`;
-  const box = tip.parentElement.getBoundingClientRect();
-  const r = b.getBoundingClientRect();
-  const x = r.left + r.width / 2 - box.left;
+}
+// A card above a point (x, top in px within the card's parent), kept inside the parent near its edges.
+function placeTip(tip, x, top) {
+  const w = tip.parentElement.getBoundingClientRect().width;
   tip.style.left = x + 'px';
-  tip.style.top = r.top - box.top + 'px';
-  tip.dataset.side = x < 120 ? 'start' : x > box.width - 120 ? 'end' : 'mid';
+  tip.style.top = top + 'px';
+  tip.dataset.side = x < 120 ? 'start' : x > w - 120 ? 'end' : 'mid';
   tip.hidden = false;
+}
+
+// My rating, under the recent form: my score on the format's ladder as each ranked match started (hook.js), whatever
+// the deck, over the period in view; with every format in view, the format of my last rated match. A score is read as
+// a match starts, so a match's own result shows at the next one. One point per match, evenly spaced; where a day (a
+// session) starts, a hairline (up to 30 of them) and its date when there is room. Drawn in % across, so it follows the panel's width
+// without measuring it; the axis values and the dates are HTML beside it. A point's match shows on hover, or with the
+// arrows once the chart has the focus.
+const LADDER_H = 140;
+let ladderPts = []; // the points drawn: { m, score, provisional, x (%), y (px) }
+let ladderAt = -1; // the point whose card shows
+const signed = (d) => formatter('signed', { signDisplay: 'exceptZero' }, Intl.NumberFormat).format(d);
+const dayShort = (ts) => formatter('dm', { day: 'numeric', month: 'short' }).format(ts);
+function ladderChart(s) {
+  ladderPts = []; ladderAt = -1;
+  if (state.ranked === 'unranked') return '';
+  const since = state.period === 'all' ? 0 : Date.now() - Number(state.period) * 864e5;
+  const all = S.ladderSeries(matches.filter((m) => m.startedAt >= since && !S.vsAI(m)), account);
+  const format = s.format || (all.length ? formatOf(all[all.length - 1].m) : null);
+  const pts = all.filter((p) => formatOf(p.m) === format);
+  const n = pts.length;
+  if (n < 2) return '';
+  const ticks = S.niceTicks(Math.min(...pts.map((p) => p.score)), Math.max(...pts.map((p) => p.score)));
+  const lo = ticks[0], hi = ticks[ticks.length - 1];
+  const y = (v) => +(4 + (1 - (v - lo) / (hi - lo)) * (LADDER_H - 8)).toFixed(1);
+  ladderPts = pts.map((p, i) => ({ ...p, x: +((i / (n - 1)) * 100).toFixed(3), y: y(p.score) }));
+  const P = ladderPts;
+  const day = (i) => new Date(P[i].m.startedAt).toDateString();
+  const starts = [...P.keys()].filter((i) => !i || day(i) !== day(i - 1)); // the first point of each day
+  const days = []; // those whose date shows: far enough from the last one shown
+  for (const i of starts) if (!days.length || P[i].x - P[days[days.length - 1]].x >= 12) days.push(i);
+  const num = (v) => S.num(v, locale);
+  const vline = (cls, x) => `<line class="${cls}" x1="${x}" x2="${x}" y1="0" y2="${LADDER_H}"/>`;
+  const plot = [
+    ...ticks.map((v) => `<line class="grid" x1="0" x2="100%" y1="${y(v)}" y2="${y(v)}"/>`),
+    ...(starts.length <= 30 ? starts : days).filter(Boolean).map((i) => vline('day', `${+((P[i - 1].x + P[i].x) / 2).toFixed(3)}%`)),
+    vline('cross', 0).replace('/>', ' visibility="hidden"/>'),
+    ...P.slice(1).map((p, i) => `<line class="seg" x1="${P[i].x}%" y1="${P[i].y}" x2="${p.x}%" y2="${p.y}"/>`),
+    ...P.map((p, i) => (n <= 30 || i === n - 1 ? `<circle class="pt" cx="${p.x}%" cy="${p.y}" r="4"/>` : '')),
+    '<circle class="pt on" cx="0" cy="0" r="6" visibility="hidden"/>',
+  ].join('');
+  const first = P[0], last = P[n - 1];
+  const now = `<b>${esc(num(last.score))}</b>${last.provisional ? ` <span class="muted">(${esc(t('rating_provisional'))})</span>` : ''}`;
+  const since1 = t('ladder_since', { delta: signed(last.score - first.score), date: dayShort(first.m.startedAt) });
+  const label = t('ladder_label', { format, from: num(first.score), to: num(last.score), n });
+  return `<div class="glance-ladder"><div class="ladder-head"><h3>${esc(t('ladder_title', { format }))}</h3><p>${now} <span class="muted">${esc(since1)}</span></p></div>
+    <div class="ladder-chart"><div class="ladder-y" aria-hidden="true"><i>${esc(num(hi))}</i>${ticks.map((v) => `<span style="top:${y(v)}px">${esc(num(v))}</span>`).join('')}</div>
+    <div class="ladder-main"><svg class="ladder-plot" height="${LADDER_H}" role="img" tabindex="0" aria-label="${esc(label)}">${plot}</svg>
+    <div class="ladder-x" aria-hidden="true">${days.map((i) => `<span${P[i].x < 6 ? ' class="start"' : P[i].x > 94 ? ' class="end"' : ''} style="left:${P[i].x}%">${esc(dayShort(P[i].m.startedAt))}</span>`).join('')}</div></div></div>
+    <p class="muted ladder-note">${esc(t('ladder_note'))}</p><div class="form-tip" hidden></div></div>`;
+}
+// The card of a point (-1: none), with what its match did to my score once the next one tells (ladderSteps).
+function ladderPoint(i) {
+  const box = $('#glance .glance-ladder');
+  if (!box || i === ladderAt) return;
+  const svg = box.querySelector('.ladder-plot');
+  const tip = box.querySelector('.form-tip');
+  const p = ladderPts[i];
+  ladderAt = p ? i : -1;
+  for (const el of svg.querySelectorAll('.cross, .on')) el.setAttribute('visibility', p ? 'visible' : 'hidden');
+  if (!p) { tip.hidden = true; return; }
+  const cross = svg.querySelector('.cross');
+  cross.setAttribute('x1', p.x + '%'); cross.setAttribute('x2', p.x + '%');
+  svg.querySelector('.on').setAttribute('cx', p.x + '%'); svg.querySelector('.on').setAttribute('cy', p.y);
+  const step = ladderSteps.get(p.m.id);
+  const [lead, rest] = step ? [signed(step.to - step.from), stepRest(step)] : [S.num(p.score, locale), t('ratings_at_start')];
+  tip.innerHTML = `<p class="form-tip-head"><b>${esc(lead)}</b> <span class="muted">${esc(rest)}</span></p>${matchTip(p.m)}`;
+  const r = svg.getBoundingClientRect(), b = box.getBoundingClientRect();
+  placeTip(tip, r.left - b.left + (p.x / 100) * r.width, r.top - b.top + p.y);
 }
 
 // A rate needs enough matches to rank: under MIN_SAMPLE a matchup sorts after the ones that have them.
@@ -1312,7 +1390,11 @@ function chip(m, g) {
 }
 
 // A ranked match's ladders as it started, from the site's player card (hook.js): the opponent's beside their name.
-let account = null; // my account on the site, to tell my ladder from the opponent's (S.myAccount, at each redraw of the list)
+let account = null; // my account on the site, to tell my ladder from the opponent's (S.myAccount, at each render)
+let ladderSteps = new Map(); // what each ranked match did to my score (S.ladderSteps, at each render)
+// "+12 after this match (1,322 → 1,334)"
+const stepRest = (x) => `${t('ladder_after')} (${S.num(x.from, locale)} → ${S.num(x.to, locale)})`;
+const stepText = (x) => `${signed(x.to - x.from)} ${stepRest(x)}`;
 function oppRating(m) {
   const { opp, oppName } = S.ladders(m, account);
   return opp ? S.ladderChip(oppName, opp, I18N) : '';
@@ -1327,7 +1409,7 @@ function row(m) {
   const score = scoreText(m);
   // The score first, on the row's colour; then the player and their rating, with their colours and deck below.
   return `<button class="match-row ${r}" aria-expanded="${open}" aria-controls="d-${esc(m.id)}">
-    <span class="res">${score ? `<b class="score">${esc(score)}</b>` : ''}${resultBadge(m)}</span>
+    <span class="res">${score ? `<b class="score">${esc(score)}</b>` : ''}${resultBadge(m)}${ladderDelta(m)}</span>
     <span class="opp"><span class="opp-top"><span class="opp-name">${esc(oppLabel(m))}</span>${oppRating(m)}</span><span class="opp-sub">${pips(colorsOf(m))}${S.vsAI(m) ? `<span class="tag ai" title="${esc(t('ai_tag_title'))}">${esc(t('ai_tag'))}</span>` : ''}${a ? `<span class="tag">${esc(a)}</span>` : guessTag(m)}</span></span>
     <span class="chips">${m.games.map((g) => chip(m, g)).join('')}${'<span class="g none"></span>'.repeat(m.games.length ? Math.max(0, (m.gamesPerMatch || 0) - m.games.length) : 0)}</span>
     <span class="mine"><b class="cell deck">${esc(deckName(m))}</b><span class="cell fmt">${esc(fmtCell(m))}</span></span>
@@ -1336,6 +1418,11 @@ function row(m) {
   </button>`;
 }
 
+// What a ranked match did to my rating, under its result, once the next ranked match of its format tells.
+function ladderDelta(m) {
+  const x = ladderSteps.get(m.id);
+  return x ? `<span class="lad" title="${esc(stepText(x))}">${esc(signed(x.to - x.from))}</span>` : '';
+}
 // "Ladders as the match started: me 1,343 · Malpelo96 1,355", each with its place on hover.
 function ladderLine(m) {
   const { mine, opp, oppName } = S.ladders(m, account);
@@ -1353,6 +1440,7 @@ function detail(m) {
     esc(minutes(m.startedAt, m.endedAt)),
     `${esc(t('my_deck'))}${esc(t('colon'))}<b>${esc(deckName(m))}</b>`,
     ladderLine(m),
+    ladderSteps.has(m.id) ? esc(stepText(ladderSteps.get(m.id))) : '',
     Array.isArray(m.historyFilled) && m.historyFilled.length ? esc(t('history_filled')) : '',
   ].filter(Boolean).join(' · ');
   const seen = opps(m).map((p) => `<section><h3>${esc(t('seen_at', { name: p.name }))} ${pips(m.colors[p.seat] || '')}</h3>${cardList(T.seenCards(m, p.seat))}</section>`).join('');
@@ -2024,7 +2112,24 @@ $('#matches').addEventListener('change', (e) => {
 });
 
 for (const ev of ['pointerover', 'focusin']) $('#glance').addEventListener(ev, formCard);
-for (const ev of ['pointerleave', 'focusout']) $('#glance').addEventListener(ev, () => { const tip = $('#glance .form-tip'); if (tip) tip.hidden = true; });
+for (const ev of ['pointerleave', 'focusout']) $('#glance').addEventListener(ev, () => { const tip = $('#glance .glance-form .form-tip'); if (tip) tip.hidden = true; ladderPoint(-1); });
+const onLadder = (e) => e.target.closest && e.target.closest('.ladder-plot');
+$('#glance').addEventListener('pointermove', (e) => {
+  const svg = onLadder(e);
+  if (!svg) { if (document.activeElement !== $('#glance .ladder-plot')) ladderPoint(-1); return; }
+  const r = svg.getBoundingClientRect();
+  ladderPoint(Math.max(0, Math.min(ladderPts.length - 1, Math.round(((e.clientX - r.left) / r.width) * (ladderPts.length - 1)))));
+});
+$('#glance').addEventListener('focusin', (e) => { if (onLadder(e)) ladderPoint(ladderPts.length - 1); });
+$('#glance').addEventListener('keydown', (e) => {
+  if (!onLadder(e)) return;
+  const n = ladderPts.length;
+  const at = ladderAt < 0 ? n : ladderAt; // after Escape, the arrows start from the end
+  const i = { ArrowLeft: Math.max(0, at - 1), ArrowRight: Math.min(n - 1, at + 1), Home: 0, End: n - 1, Escape: -1 }[e.key];
+  if (i === undefined) return;
+  e.preventDefault();
+  ladderPoint(i);
+});
 $('#glance').addEventListener('click', (e) => {
   const show = e.target.closest('[data-show]');
   const m = show && matches.find((x) => x.id === show.dataset.show);

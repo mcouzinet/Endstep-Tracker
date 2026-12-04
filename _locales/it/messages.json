@@ -767,6 +767,21 @@
   "rating_provisional": {
     "message": "provvisoria"
   },
+  "ladder_title": {
+    "message": "Il tuo rating in {format}"
+  },
+  "ladder_since": {
+    "message": "{delta} dal {date}"
+  },
+  "ladder_after": {
+    "message": "dopo questo match"
+  },
+  "ladder_note": {
+    "message": "All’inizio di ogni match ranked, con qualsiasi mazzo."
+  },
+  "ladder_label": {
+    "message": "Il tuo rating in {format}: da {from} a {to} su {n} match ranked"
+  },
   "popup_live": {
     "message": "In corso contro {opp}"
   },

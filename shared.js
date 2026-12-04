@@ -107,6 +107,33 @@
   function ladderChip(name, l, i18n) {
     return ladderScore(l) === null ? '' : `<span class="rating" title="${esc(ladderTitle(name, l, i18n))}">${esc(i18n.t('rating_short', { score: num(ladderScore(l), i18n.locale) }))}</span>`;
   }
+  // My score as each ranked match of the list started, oldest first: { m, score, provisional }, the matches without one left out.
+  function ladderSeries(list, me) {
+    return list.filter((m) => m.ranked)
+      .map((m) => { const l = ladders(m, me).mine; return { m, score: ladderScore(l), provisional: !!(l && l.provisional) }; })
+      .filter((x) => x.score !== null)
+      .sort((a, b) => a.m.startedAt - b.m.startedAt);
+  }
+  // What each ranked match did to my score, by match id: { from, to }, to being my score as the next ranked match of the
+  // same format started. Unknown when either score was not read, so a match never takes on the change of another one.
+  function ladderSteps(list, me, formatOf) {
+    const byFormat = new Map();
+    for (const m of list) if (m.ranked && !vsAI(m)) byFormat.set(formatOf(m), [...(byFormat.get(formatOf(m)) || []), m]);
+    const steps = new Map();
+    for (const ms of byFormat.values()) {
+      ms.sort((a, b) => a.startedAt - b.startedAt);
+      const score = ms.map((m) => ladderScore(ladders(m, me).mine));
+      for (let i = 0; i + 1 < ms.length; i++) if (score[i] !== null && score[i + 1] !== null) steps.set(ms[i].id, { from: score[i], to: score[i + 1] });
+    }
+    return steps;
+  }
+  // A chart's axis across [lo, hi]: round values, two to five of them.
+  function niceTicks(lo, hi) {
+    const step = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find((s) => (hi - lo) / s <= 2) || 10000;
+    const from = Math.floor(lo / step) * step;
+    const to = Math.max(Math.ceil(hi / step) * step, from + step);
+    return Array.from({ length: (to - from) / step + 1 }, (_, i) => from + i * step);
+  }
   // A match against the site's AI (Forge AI, Auto-Pilot…): kept in the history, left out of every record. The site flags
   // bots in the match's participants; a record without them is judged by the opponent's name.
   const AI_NAME = /^(Forge AI|Bot \(.+\))$/i;
@@ -818,7 +845,7 @@
   const Shared = {
     STALE_MS, LANG_PREF, NO_RECOGNITION, BASIC,
     esc, obj, normalizeMatch, normalizeNote, normalizeDecks, normalizeMerges, normalizeMoves, scoreText, pips, ago,
-    HISTORY_IMPORT_MS, importing, opps, ladders, ladderScore, ladderTitle, ladderChip, num, vsAI, historyPairs, fillFromHistory, mergeMatch, myAccount, metBefore, colorsOf, gRes, onPlay, firstGame, matchOnPlay, tally, count, MIN_SAMPLE, percent, pct, wl, isLive,
+    HISTORY_IMPORT_MS, importing, opps, ladders, ladderScore, ladderTitle, ladderChip, ladderSeries, ladderSteps, niceTicks, num, vsAI, historyPairs, fillFromHistory, mergeMatch, myAccount, metBefore, colorsOf, gRes, onPlay, firstGame, matchOnPlay, tally, count, MIN_SAMPLE, percent, pct, wl, isLive,
     myDeck, mergedInto, sitePool, deckName, deckIds, siteFormat, formatKey, formatLabel, formatOf, commanderOf, archetype, oppKey, metaFormat, recognize, sessions, lastSession, DAY_START_MS, dayOf, days, afterTwoLosses, lastPlayed, sessionOpen, records, sideRecords,
     deckCounts, mainOf, library, cardInfo, normalizeCardInfo, manaSymbols, costOrder, likelyCards, deckNames, sameDeck, CARD_NAMES, savedCardNames, canonCounts, cardAliases, gameCards, sideChanges, sidePlan, sideLine, cardStats, theirPlays, theirCardStats, landNames, landRecords,
     loadI18n, browserI18n, translator, applyStored, loadStore, dropTipLinks, newsDue, hasSiteAccess, askSiteAccess, browserName, feedbackUrl, feedbackLink,

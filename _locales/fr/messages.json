@@ -767,6 +767,21 @@
   "rating_provisional": {
     "message": "provisoire"
   },
+  "ladder_title": {
+    "message": "Ta cote en {format}"
+  },
+  "ladder_since": {
+    "message": "{delta} depuis le {date}"
+  },
+  "ladder_after": {
+    "message": "après ce match"
+  },
+  "ladder_note": {
+    "message": "Au début de chaque match classé, tous decks confondus."
+  },
+  "ladder_label": {
+    "message": "Ta cote en {format} : de {from} à {to} sur {n} matchs classés"
+  },
   "popup_live": {
     "message": "En cours contre {opp}"
   },

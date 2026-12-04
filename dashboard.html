@@ -224,6 +224,27 @@
     .form-tip p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
     .form-tip .muted { font-size: 12px; }
     .form-tip-head b { font-variant-numeric: tabular-nums; }
+    /* my rating on the ladder, match by match (dashboard.js, ladderChart) */
+    .glance-ladder { position: relative; min-width: 0; padding-top: 16px; border-top: 1px solid var(--line); }
+    .ladder-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 12px; }
+    .glance .ladder-head h3 { margin: 0; }
+    .ladder-head p { margin: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .ladder-head b { font-size: 18px; font-weight: 650; color: var(--ink); }
+    .ladder-chart { display: grid; grid-template-columns: auto 1fr; gap: 12px; }
+    .ladder-y { position: relative; font-size: 11px; line-height: 1; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+    .ladder-y i { visibility: hidden; font-style: normal; } /* the widest value gives the column its width */
+    .ladder-y span { position: absolute; right: 0; translate: 0 -50%; }
+    .ladder-main { min-width: 0; padding-right: 6px; } /* room for the last point */
+    .ladder-plot { display: block; width: 100%; overflow: visible; border-radius: 2px; }
+    .ladder-plot .grid, .ladder-plot .day { stroke: var(--line); stroke-width: 1; }
+    .ladder-plot .cross { stroke: var(--ink-3); stroke-width: 1; }
+    .ladder-plot .seg { stroke: var(--rating); stroke-width: 2; stroke-linecap: round; }
+    .ladder-plot .pt { fill: var(--rating); stroke: var(--surface); stroke-width: 2; }
+    .ladder-x { position: relative; height: 16px; margin-top: 6px; font-size: 11px; color: var(--ink-3); }
+    .ladder-x span { position: absolute; top: 0; translate: -50% 0; white-space: nowrap; }
+    .ladder-x .start { translate: 0 0; }
+    .ladder-x .end { translate: -100% 0; }
+    .ladder-note { margin: 8px 0 0; font-size: 12px; }
 
     /* ---- matchup panel ---- */
     .drawer {
@@ -343,6 +364,7 @@
     .match-row.W .score { color: var(--win); } .match-row.L .score { color: var(--loss); }
     .res .score + .result { gap: 0; font-size: 12px; font-weight: 400; color: var(--ink-3); white-space: normal; }
     .res .score + .result i { display: none; }
+    .res .lad { font-size: 12px; font-weight: 600; line-height: 1; color: var(--rating); font-variant-numeric: tabular-nums; } /* what the match did to my rating */
     .match-row .chev { color: var(--ink-3); transition: rotate .2s var(--ease-out); }
     .match-row[aria-expanded="true"] .chev { rotate: 180deg; color: var(--ink); }
     .opp { min-width: 0; display: grid; gap: 5px; }
