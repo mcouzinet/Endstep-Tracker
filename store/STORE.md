@@ -1,6 +1,6 @@
 # Store listings and submission
 
-Everything to paste into the developer dashboards. The store builds have no Coach: it lives in the Endstep-coach repository and is only ever copied next to the extension by its install script (git ignores those files here); `release.sh` still refuses a zip that would contain one. Build with `./release.sh` (Chrome Web Store and Edge Add-ons), `./release.sh firefox` (AMO) or `./release.sh safari` (App Store, Mac and iPhone). Versions and the release steps: see "Versions" and "Submission checklist" below; the stores refuse a version they already have.
+Everything to paste into the developer dashboards. To paste them, `node store/paste.js` opens a page with each text store by store and a Copy button, what changed since the previous release open and marked. The store builds have no Coach: it lives in the Endstep-coach repository and is only ever copied next to the extension by its install script (git ignores those files here); `release.sh` still refuses a zip that would contain one. Build with `./release.sh` (Chrome Web Store and Edge Add-ons), `./release.sh firefox` (AMO) or `./release.sh safari` (App Store, Mac and iPhone). Versions and the release steps: see "Versions" and "Submission checklist" below; the stores refuse a version they already have.
 
 ## Listing
 
@@ -493,6 +493,6 @@ Today the Keychain holds the Edge and App Store keys only: Chrome and AMO get th
 1. `for f in test/*.test.js; do node "$f" || break; done` (each file prints its "ok"), then the QA in `test/harness` (see its README).
 2. `version` in `manifest.json` → `X.Y`; in `CHANGELOG.md`, "Non publié" becomes `[X.Y] (date)`; rewrite `promo_news` in every `_locales` language (the Deck Compare news shown when the closed banner comes back with this release). Commit `Release X.Y`, lightweight tag `vX.Y`, then push `main` and the tag (`git push origin vX.Y`: a lightweight tag does not travel with `--follow-tags`).
 3. `./publish.sh --dry-run` then `./publish.sh` (see Automated publishing), or by hand: `./release.sh` → upload `dist/endstep-tracker-<version>.zip` (Chrome, Edge); `./release.sh firefox` → `dist/endstep-tracker-<version>-firefox.zip` (AMO); `./release.sh safari`, then archive both Xcode projects, `safari/` (Mac) and `safari-ios/` (iPhone).
-4. Fill the listing, privacy tab, test instructions and assets from this file; set visibility (public or unlisted), then submit. Review usually takes 1 to 3 days; a `world: MAIN` content script and a host permission may trigger a question from the reviewer, the justifications above answer it.
+4. Fill the listing, privacy tab, test instructions and assets from this file (`node store/paste.js`: the texts to paste, store by store, the changed ones marked); set visibility (public or unlisted), then submit. Review usually takes 1 to 3 days; a `world: MAIN` content script and a host permission may trigger a question from the reviewer, the justifications above answer it.
 5. Updates: same steps; users get them automatically, and open endstep.cc tabs are re-attached by `background.js`.
 6. After the release, the next dev build is `X.Y.1`.
