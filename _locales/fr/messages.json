@@ -779,6 +779,9 @@
   "ladder_note": {
     "message": "Au début de chaque match classé, tous decks confondus."
   },
+  "ladder_one": {
+    "message": "Au début de ton dernier match classé. La courbe démarre au suivant."
+  },
   "ladder_label": {
     "message": "Ta cote en {format} : de {from} à {to} sur {n} matchs classés"
   },

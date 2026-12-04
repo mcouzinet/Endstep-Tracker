@@ -779,6 +779,9 @@
   "ladder_note": {
     "message": "No início de cada partida ranqueada, com qualquer deck."
   },
+  "ladder_one": {
+    "message": "No início da sua última partida ranqueada. A curva começa na próxima."
+  },
   "ladder_label": {
     "message": "Seu rating em {format}: de {from} a {to} em {n} partidas ranqueadas"
   },

@@ -1099,11 +1099,13 @@ function placeTip(tip, x, top) {
 
 // My rating, under the recent form: my score on the format's ladder as each ranked match started (hook.js), whatever
 // the deck, over the period in view; with every format in view, the format of my last rated match. A score is read as
-// a match starts, so a match's own result shows at the next one. One point per match, evenly spaced; where a day (a
-// session) starts, a hairline (up to 30 of them) and its date when there is room. Drawn in % across, so it follows the panel's width
-// without measuring it; the axis values and the dates are HTML beside it. A point's match shows on hover, or with the
-// arrows once the chart has the focus.
+// a match starts, so a match's own result shows at the next one. One point per match, evenly spaced, LADDER_STEP apart at
+// most (a few matches make a short line, not one stretched across the panel); with a single match, its score alone.
+// Where a day (a session) starts, a hairline (up to 30 of them) and its date when there is room. Drawn in % across, so it
+// follows the panel's width without measuring it; the axis values and the dates are HTML beside it. A point's match
+// shows on hover, or with the arrows once the chart has the focus.
 const LADDER_H = 140;
+const LADDER_STEP = 56; // px
 let ladderPts = []; // the points drawn: { m, score, provisional, x (%), y (px) }
 let ladderAt = -1; // the point whose card shows
 const signed = (d) => formatter('signed', { signDisplay: 'exceptZero' }, Intl.NumberFormat).format(d);
@@ -1116,7 +1118,13 @@ function ladderChart(s) {
   const format = s.format || (all.length ? formatOf(all[all.length - 1].m) : null);
   const pts = all.filter((p) => formatOf(p.m) === format);
   const n = pts.length;
-  if (n < 2) return '';
+  if (!n) return '';
+  const first = pts[0], last = pts[n - 1];
+  const num = (v) => S.num(v, locale);
+  const now = `<b>${esc(num(last.score))}</b>${last.provisional ? ` <span class="muted">(${esc(t('rating_provisional'))})</span>` : ''}`;
+  const head = (since) => `<div class="ladder-head"><h3>${esc(t('ladder_title', { format }))}</h3><p>${now}${since ? ` <span class="muted">${esc(since)}</span>` : ''}</p></div>`;
+  if (n === 1) return `<div class="glance-ladder">${head('')}<p class="muted ladder-note">${esc(t('ladder_one'))}</p></div>`;
+  const steps = Math.max(2, n - 1); // two matches still get room for two dates
   const ticks = S.niceTicks(Math.min(...pts.map((p) => p.score)), Math.max(...pts.map((p) => p.score)));
   const lo = ticks[0], hi = ticks[ticks.length - 1];
   const y = (v) => +(4 + (1 - (v - lo) / (hi - lo)) * (LADDER_H - 8)).toFixed(1);
@@ -1124,9 +1132,9 @@ function ladderChart(s) {
   const P = ladderPts;
   const day = (i) => new Date(P[i].m.startedAt).toDateString();
   const starts = [...P.keys()].filter((i) => !i || day(i) !== day(i - 1)); // the first point of each day
-  const days = []; // those whose date shows: far enough from the last one shown
-  for (const i of starts) if (!days.length || P[i].x - P[days[days.length - 1]].x >= 12) days.push(i);
-  const num = (v) => S.num(v, locale);
+  const days = []; // those whose date shows: far enough from the last one shown, 12% or 64px on a short line
+  const apart = Math.max(12, 6400 / (steps * LADDER_STEP));
+  for (const i of starts) if (!days.length || P[i].x - P[days[days.length - 1]].x >= apart) days.push(i);
   const vline = (cls, x) => `<line class="${cls}" x1="${x}" x2="${x}" y1="0" y2="${LADDER_H}"/>`;
   const plot = [
     ...ticks.map((v) => `<line class="grid" x1="0" x2="100%" y1="${y(v)}" y2="${y(v)}"/>`),
@@ -1136,13 +1144,11 @@ function ladderChart(s) {
     ...P.map((p, i) => (n <= 30 || i === n - 1 ? `<circle class="pt" cx="${p.x}%" cy="${p.y}" r="4"/>` : '')),
     '<circle class="pt on" cx="0" cy="0" r="6" visibility="hidden"/>',
   ].join('');
-  const first = P[0], last = P[n - 1];
-  const now = `<b>${esc(num(last.score))}</b>${last.provisional ? ` <span class="muted">(${esc(t('rating_provisional'))})</span>` : ''}`;
   const since1 = t('ladder_since', { delta: signed(last.score - first.score), date: dayShort(first.m.startedAt) });
   const label = t('ladder_label', { format, from: num(first.score), to: num(last.score), n });
-  return `<div class="glance-ladder"><div class="ladder-head"><h3>${esc(t('ladder_title', { format }))}</h3><p>${now} <span class="muted">${esc(since1)}</span></p></div>
+  return `<div class="glance-ladder">${head(since1)}
     <div class="ladder-chart"><div class="ladder-y" aria-hidden="true"><i>${esc(num(hi))}</i>${ticks.map((v) => `<span style="top:${y(v)}px">${esc(num(v))}</span>`).join('')}</div>
-    <div class="ladder-main"><svg class="ladder-plot" height="${LADDER_H}" role="img" tabindex="0" aria-label="${esc(label)}">${plot}</svg>
+    <div class="ladder-main" style="max-width:${steps * LADDER_STEP + 6}px"><svg class="ladder-plot" height="${LADDER_H}" role="img" tabindex="0" aria-label="${esc(label)}">${plot}</svg>
     <div class="ladder-x" aria-hidden="true">${days.map((i) => `<span${P[i].x < 6 ? ' class="start"' : P[i].x > 94 ? ' class="end"' : ''} style="left:${P[i].x}%">${esc(dayShort(P[i].m.startedAt))}</span>`).join('')}</div></div></div>
     <p class="muted ladder-note">${esc(t('ladder_note'))}</p><div class="form-tip" hidden></div></div>`;
 }

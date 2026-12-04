@@ -779,6 +779,9 @@
   "ladder_note": {
     "message": "All’inizio di ogni match ranked, con qualsiasi mazzo."
   },
+  "ladder_one": {
+    "message": "All’inizio del tuo ultimo match ranked. La curva parte dal prossimo."
+  },
   "ladder_label": {
     "message": "Il tuo rating in {format}: da {from} a {to} su {n} match ranked"
   },

@@ -779,6 +779,9 @@
   "ladder_note": {
     "message": "As each ranked match started, whatever the deck."
   },
+  "ladder_one": {
+    "message": "As your last ranked match started. The line starts with the next one."
+  },
   "ladder_label": {
     "message": "Your rating in {format}: {from} to {to} over {n} ranked matches"
   },

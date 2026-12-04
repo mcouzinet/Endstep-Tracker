@@ -33,6 +33,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await sleep(300);
   const meta = await p.evaluate(() => document.querySelector('.match[data-id="m1"] .detail-meta').textContent.replace(/\s+/g, ' '));
   assert.match(meta.replace(/\s/g, ' '), new RegExp(`Cote au début du match : moi 1 343, ${opp} 1 355`));
+  // A single ranked match with my rating: its score alone, no line yet.
+  const one = await p.evaluate(() => {
+    const box = document.querySelector('#glance .glance-ladder');
+    return box && [box.querySelector('.ladder-head').textContent, box.querySelector('.ladder-note').textContent, !!box.querySelector('svg')];
+  });
+  assert.deepEqual(one && one.map((x) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim() : x)),
+    ['Ta cote en Modern1 343', 'Au début de ton dernier match classé. La courbe démarre au suivant.', false]);
 
   // My rating over the sessions, in the glance: twelve more ranked matches over the three days before m1, one point a match.
   const day = 864e5;
@@ -63,6 +70,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.deepEqual(chart.days.map(sp), [dm(3), dm(2), dm(1), dm(0)], 'the date of each session');
   assert.equal(chart.seps, 3, 'a hairline where each new day starts');
   assert.match(sp(chart.label), /: de 1 300 à 1 343 sur 13 matchs classés$/);
+  const wide = await p.evaluate(() => [document.querySelector('#glance .glance-ladder').clientWidth, document.querySelector('#glance .ladder-main').getBoundingClientRect().width]);
+  assert.ok(wide[0] > 700 && wide[1] === 12 * 56 + 6, `56px a match at most, not stretched across the panel: ${wide}`);
 
   // A point's match on hover: what it did to my score, read at the next match.
   const plot = await (await p.$('#glance .ladder-plot')).boundingBox();

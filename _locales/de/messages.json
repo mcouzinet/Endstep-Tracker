@@ -779,6 +779,9 @@
   "ladder_note": {
     "message": "Zu Beginn jedes Ranked-Matches, egal mit welchem Deck."
   },
+  "ladder_one": {
+    "message": "Zu Beginn deines letzten Ranked-Matches. Die Kurve beginnt mit dem nächsten."
+  },
   "ladder_label": {
     "message": "Deine Wertung in {format}: {from} bis {to} über {n} Ranked-Matches"
   },
