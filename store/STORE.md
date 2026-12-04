@@ -17,11 +17,11 @@ Chrome refused 1.1 on 2026-09-29 for keyword stuffing ("Yellow Argon") because o
 
 Endstep Tracker automatically records the Magic: The Gathering matches you play on endstep.cc and turns them into a personal match history, all stored locally in your browser.
 
-While you play, the extension icon shows a REC badge, and a small panel on the game page shows, between two games, the opponent's archetype, your record against the player and against their deck, and your usual sideboarding. The toolbar popup shows the same during a match, and your session otherwise.
+While you play, the extension icon shows a REC badge, and a small panel on the game page shows, between two games, the opponent's archetype, your record against the player and against their deck, and your usual sideboarding. During a game it also opens your library: the cards left and the chance of drawing each, and the cards your opponent has shown or their deck often plays. The toolbar popup shows the same during a match, and your session otherwise.
 
 The dashboard opens on the deck of your last match:
 
-• At a glance: your win rate, your records on the play and on the draw, and your latest results.
+• At a glance: your win rate, your records on the play and on the draw, your latest results, and your ranked rating match after match.
 
 • Context: your record by the lands in your opening hand, on the play and on the draw, and after two losses in a row.
 
@@ -35,7 +35,7 @@ The dashboard opens on the deck of your last match:
 
 • List versions: when your main deck changes, compare any two versions of your list, matchup by matchup.
 
-• Match history, as a list or by day with each day's record: date, format, opponent and their rating in ranked matches, your deck, score, result.
+• Match history, as a list or by day with each day's record: date, format, opponent and their rating in ranked matches, your deck, score, result, and what each ranked match did to your rating.
 
 • Per game: play/draw, mulligans, your opening hand, turns, final life totals, duration, and the full game log.
 
@@ -57,11 +57,11 @@ Not affiliated with endstep.cc or Wizards of the Coast.
 
 Endstep Tracker enregistre automatiquement les parties de Magic: The Gathering que tu joues sur endstep.cc et en fait un historique personnel, stocké uniquement dans ton navigateur.
 
-Pendant une partie, l'icône affiche un badge REC, et un petit panneau sur la page de jeu montre, entre deux games, l'archétype adverse, ton bilan contre le joueur et contre son deck, et ton side habituel. La popup de l'icône montre la même chose pendant un match, et ta session sinon.
+Pendant une partie, l'icône affiche un badge REC, et un petit panneau sur la page de jeu montre, entre deux games, l'archétype adverse, ton bilan contre le joueur et contre son deck, et ton side habituel. Pendant une partie, il ouvre aussi ta bibliothèque : les cartes qui restent et la chance de piocher chacune, et les cartes que ton adversaire a montrées ou que son deck joue souvent. La popup de l'icône montre la même chose pendant un match, et ta session sinon.
 
 Le tableau de bord s'ouvre sur le deck de ton dernier match :
 
-• En un coup d'œil : ton taux de victoire, tes bilans sur le play et sur la draw, et tes derniers résultats.
+• En un coup d'œil : ton taux de victoire, tes bilans sur le play et sur la draw, tes derniers résultats, et ta cote en classé match après match.
 
 • Selon le contexte : ton bilan selon les terrains de ta main de départ, sur le play et sur la draw, et après deux défaites d'affilée.
 
@@ -75,7 +75,7 @@ Le tableau de bord s'ouvre sur le deck de ton dernier match :
 
 • Versions de liste : quand ton main deck change, compare n'importe quelles versions de ta liste, matchup par matchup.
 
-• Historique des matchs, en liste ou par journée avec le bilan de chacune : date, format, adversaire et sa cote dans les matchs classés, ton deck, score, résultat.
+• Historique des matchs, en liste ou par journée avec le bilan de chacune : date, format, adversaire et sa cote dans les matchs classés, ton deck, score, résultat, et ce que chaque match classé a fait à ta cote.
 
 • Par game : play/draw, mulligans, ta main de départ, tours, PV finaux, durée et journal complet.
 
