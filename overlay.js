@@ -102,6 +102,7 @@
     .libbtn:hover, .libbtn[aria-expanded="true"] { background: var(--surface-3); color: var(--ink); }
     .libbtn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
     .libbtn + .icon { margin-left: 0; }
+    .libbtn .land { margin-left: 2px; padding-left: 6px; border-left: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
     .tabs { display: flex; gap: 4px; }
     .tabs button { flex: 1; padding: 5px 8px; border: 0; border-radius: 8px; background: none; color: var(--ink-2); font-size: 12px; font-weight: 600; }
     .tabs button:hover { background: var(--surface-2); color: var(--ink); }
@@ -182,13 +183,17 @@
     const open = choice ? choice.open : phase !== 'game'; // folded while a game is played, unfolded around it
 
     const C = { notes: data.notes, decks: data.decks, merges: data.merges, formatMoves: data.formatMoves, t };
-    // During a game, my library: its size on a button of the bar, the cards left below once opened (it stays open from
-    // one game to the next).
+    // During a game, my library: its size and the chance of drawing a land on a button of the bar, the cards left below
+    // once opened (it stays open from one game to the next). Folded, its cards are looked up on Scryfall only once the
+    // library was ever opened (the setting is set by the first click), as the privacy policy says.
     const l = phase === 'game' ? libraryOf(m, C) : null;
     lib = l ? { m, C, key: JSON.stringify(l) } : null;
     const libOpen = !!l && data.settings.overlayLibrary === true;
-    const libBtn = l ? `<button class="libbtn" tabindex="-1" data-library aria-expanded="${libOpen}" title="${esc(t('ov_library'))}" aria-label="${esc(t('ov_library'))}">`
-      + `${icon(CARDS)}${l.size === null ? '' : l.size}</button>` : '';
+    if (l && typeof data.settings.overlayLibrary === 'boolean') lookUp(Object.keys(l.left));
+    const land = l && landsOf(l);
+    const libLabel = land ? `${t('ov_library')}. ${t('ov_library_lands', land)}` : t('ov_library');
+    const libBtn = l ? `<button class="libbtn" tabindex="-1" data-library aria-expanded="${libOpen}" title="${esc(libLabel)}" aria-label="${esc(libLabel)}">`
+      + `${icon(CARDS)}${l.size === null ? '' : l.size}${land ? `<span class="land">${esc(land.p)}</span>` : ''}</button>` : '';
     const guess = (x) => {
       if (!guesses.has(x)) guesses.set(x, S.archetype(x, C) ? null : S.recognize(x, C, data.meta, Meta, T));
       return guesses.get(x);
@@ -286,6 +291,15 @@
   // is the next draw, the ones gone greyed in place, and the lands left. Theirs: the most copies seen in one game of the
   // match, then what their archetype often plays (endstep.cc's metagame) that they have not shown. The cards shown are
   // looked up on Scryfall.
+  // The lands left in my library and the chance the next card is one ({ n, p }): null until Scryfall has typed every card.
+  function landsOf(l) {
+    const info = data.cardInfo;
+    const names = Object.keys(l.left);
+    if (!names.every((x) => Object.hasOwn(info, x))) return null;
+    const size = l.size === null ? names.reduce((a, x) => a + l.left[x], 0) : l.size;
+    const n = names.filter((x) => info[x] && info[x].land).reduce((a, x) => a + l.left[x], 0);
+    return { n, p: S.percent(size ? n / size : 0, I.locale) };
+  }
   const COLOR = { W: '#e9dfb4', U: '#4f8fd6', B: '#9b8aa6', R: '#d8583f', G: '#4e9a5d' };
   function cardsBody(m, C, l, guess, recs) {
     const info = data.cardInfo;
@@ -306,8 +320,8 @@
     let content;
     if (!theirs) {
       names = Object.keys(l.left);
-      const lands = names.filter((x) => Object.hasOwn(info, x) && info[x] && info[x].land).reduce((a, x) => a + l.left[x], 0);
-      const landLine = names.every((x) => Object.hasOwn(info, x)) ? `<p class="muted">${esc(t('ov_library_lands', { n: lands, p: S.percent(size ? lands / size : 0, I.locale) }))}</p>` : '';
+      const land = landsOf(l);
+      const landLine = land ? `<p class="muted">${esc(t('ov_library_lands', land))}</p>` : '';
       const title = S.myDeck(m, C) || m.limitedDeck ? `<h3>${esc(S.deckName(m, C))}</h3>` : '';
       content = `<div>${title}<p class="muted">${esc(I.tn('ov_library_left', size))}</p>${landLine}</div><ul data-lib-list="mine">`
         + S.costOrder(names, info).map((x) => row(x, l.left[x], size ? S.percent(l.left[x] / size, I.locale) : '')).join('')

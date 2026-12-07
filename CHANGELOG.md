@@ -5,9 +5,13 @@ Les releases sont numérotées **`X.Y`** et taguées `vX.Y` ; entre deux release
 
 ## Non publié
 
-Pour la 2.0, absent des paquets des stores jusque-là (`release.sh`).
+### Modifié
 
-### Ajouté
+- Panneau en partie : le bouton de ta bibliothèque montre aussi la chance de piocher un terrain, même liste repliée.
+
+### Pour la 2.0
+
+Absent des paquets des stores jusque-là (`release.sh`).
 
 - Synchro facultative entre appareils : menu Données, « Synchroniser mes appareils… », connexion par un code reçu par e-mail.
 - Un appareil sans match propose de se synchroniser ; sur Firefox, la synchro demande ton accord avant d'envoyer quoi que ce soit.

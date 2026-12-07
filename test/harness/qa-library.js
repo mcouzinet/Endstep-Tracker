@@ -123,7 +123,8 @@ const state = (seq, me, opp = {}) => ({
     await sleep(800);
     assert.ok(await has('[data-library]'), 'a game in play: the library button');
     assert.ok(!(await has('[data-lib-list]')), 'closed until asked');
-    assert.match(await panelText(), /REC 13/, 'the library size on the bar');
+    assert.equal(await panelText(), 'REC 13', 'the library size on the bar');
+    assert.deepEqual(looked, [], 'never opened: nothing asked of Scryfall (the privacy policy), so no chance of a land yet');
 
     // Opened: what is left with the chance of each being the next card, looked up on Scryfall once: by mana value, the
     // lands last, with their art and mana cost, and the lands left.
@@ -133,7 +134,7 @@ const state = (seq, me, opp = {}) => ({
     assert.match(text, /(My library|Ma bibliothèque) 13 (Their cards|Ses cartes) 0 13 (cards left|cartes restantes) (Lands|Terrains) ?: 4, 31 ?% /, text);
     assert.match(text, /Goblin Guide 3 23 ?% Lava Spike 4 31 ?% Lightning Bolt 2 15 ?% Mountain 4 31 ?%/, text);
     assert.equal((await get('settings')).overlayLibrary, true, 'kept open for the next games');
-    assert.match(text, /^REC 13 (Your record vs|Ton bilan contre) Brisbane ?: ?1–0 (My library|Ma bibliothèque)/, 'my record against the player, atop the library');
+    assert.match(text, /^REC 13 31 ?% (Your record vs|Ton bilan contre) Brisbane ?: ?1–0 (My library|Ma bibliothèque)/, 'the chance of a land on the button, my record against the player atop the library');
     assert.ok(await has('li[data-card="Goblin Guide"] .art img[src^="https://cards.scryfall.io/art_crop/"]') && await has('li[data-card="Goblin Guide"] .cost img[src$="/R.svg"]'), 'art and mana cost');
     assert.equal((await get('cardInfo'))['Lava Spike'].mv, 1, 'kept for the next pages');
     await panelShot('qa-library.png');
@@ -169,7 +170,7 @@ const state = (seq, me, opp = {}) => ({
     assert.match(text, /(Their cards|Ses cartes) 3 Mono-Blue Tempo 3 (cards seen this match|cartes vues dans ce match) Counterspell 1 Mystery Card 1 Island 1 /, text);
     assert.match(text, /(Often played, not seen yet|Souvent jouées, pas encore vues) Spell Pierce 90 ?% Delver of Secrets 80 ?%/, text);
     assert.equal((await get('settings')).overlayLibraryTab, 'theirs');
-    assert.match(text, /^REC 12 (Your record vs|Ton bilan contre) Brisbane ?: ?1–0 (Your record vs|Ton bilan contre) Mono-Blue Tempo ?: ?1–0 /, 'and against their deck, once recognized');
+    assert.match(text, /^REC 12 33 ?% (Your record vs|Ton bilan contre) Brisbane ?: ?1–0 (Your record vs|Ton bilan contre) Mono-Blue Tempo ?: ?1–0 /, 'and against their deck, once recognized');
     assert.equal((await get('cardInfo'))['Mystery Card'], false, 'unknown to Scryfall: not asked again');
     await panelShot('qa-library-theirs.png');
     assert.deepEqual([...looked].sort(), [...new Set(looked)].sort(), 'each card asked once');
@@ -182,6 +183,17 @@ const state = (seq, me, opp = {}) => ({
     assert.ok(await has('.box.both'));
     assert.ok(await p.evaluate(() => document.getElementById('endstep-tracker-panel').getBoundingClientRect().top >= 0), 'its bar stays in the window');
     await clickIn('[data-toggle]');
+
+    // Folded again: the bar alone, still with the chance of a land, which follows the game (a Mountain drawn).
+    await clickIn('[data-library]');
+    assert.ok(!(await has('[data-lib-list]')));
+    assert.match(await panelText(), /^REC 12 33 ?%$/);
+    const drawn = [...next, card(9, 'Mountain')];
+    await post('ws', JSON.stringify(state(3, { hand: drawn, battlefield: [card(7, 'Mountain')], graveyard: [card(2, 'Lightning Bolt')], librarySize: 11 }, theirs)));
+    await sleep(400);
+    assert.match(await panelText(), /^REC 11 27 ?%$/);
+    assert.ok(await has('[data-library][title*="27"]'), 'and in words on hover');
+    await panelShot('qa-library-folded.png');
 
     // The game is over: no library between two games.
     await post('ws', JSON.stringify({ type: 'GAME_EVENT', matchId: MID, timestamp: Date.now(), payload: { type: 'GAME_OUTCOME', gameId: 'g1', sequenceNumber: 9, playerIndex: 0 } }));
