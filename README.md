@@ -2,6 +2,8 @@
 
 A browser extension that records the Magic: The Gathering matches you play on [endstep.cc](https://endstep.cc), automatically, and turns them into win rates by deck and by matchup. Nothing to type, no account, everything stays in your browser.
 
+Website: [endstep-tracker.tolarianstudio.com](https://endstep-tracker.tolarianstudio.com/)
+
 ![The dashboard: win rate, last matches, matchups by archetype](store/1-dashboard-en.png)
 
 ## Install
