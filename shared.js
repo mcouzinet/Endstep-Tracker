@@ -390,8 +390,13 @@
   const lastSession = (list) => sessions(list.filter((m) => !vsAI(m)))[0] || [];
   // The history by day: a match counts for the day it was played, a night past midnight for its evening (one started
   // before 5 o'clock goes to the day before). dayOf: that day's key. list: newest first, and so is each day.
-  const DAY_START_MS = 5 * 3600e3;
-  const dayOf = (m) => new Date(m.startedAt - DAY_START_MS).toDateString();
+  function historyDay(at) {
+    const d = new Date(at);
+    if (d.getHours() < 5) d.setDate(d.getDate() - 1);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }
+  const dayOf = (m) => historyDay(m.startedAt).toDateString();
   function days(list) {
     const out = [];
     for (const m of list) {
@@ -846,7 +851,7 @@
     STALE_MS, LANG_PREF, NO_RECOGNITION, BASIC,
     esc, obj, normalizeMatch, normalizeNote, normalizeDecks, normalizeMerges, normalizeMoves, scoreText, pips, ago,
     HISTORY_IMPORT_MS, importing, opps, ladders, ladderScore, ladderTitle, ladderChip, ladderSeries, ladderSteps, niceTicks, num, vsAI, historyPairs, fillFromHistory, mergeMatch, myAccount, metBefore, colorsOf, gRes, onPlay, firstGame, matchOnPlay, tally, count, MIN_SAMPLE, percent, pct, wl, isLive,
-    myDeck, mergedInto, sitePool, deckName, deckIds, siteFormat, formatKey, formatLabel, formatOf, commanderOf, archetype, oppKey, metaFormat, recognize, sessions, lastSession, DAY_START_MS, dayOf, days, afterTwoLosses, lastPlayed, sessionOpen, records, sideRecords,
+    myDeck, mergedInto, sitePool, deckName, deckIds, siteFormat, formatKey, formatLabel, formatOf, commanderOf, archetype, oppKey, metaFormat, recognize, sessions, lastSession, historyDay, dayOf, days, afterTwoLosses, lastPlayed, sessionOpen, records, sideRecords,
     deckCounts, mainOf, library, cardInfo, normalizeCardInfo, manaSymbols, costOrder, likelyCards, deckNames, sameDeck, CARD_NAMES, savedCardNames, canonCounts, cardAliases, gameCards, sideChanges, sidePlan, sideLine, cardStats, theirPlays, theirCardStats, landNames, landRecords,
     loadI18n, browserI18n, translator, applyStored, loadStore, dropTipLinks, newsDue, hasSiteAccess, askSiteAccess, browserName, feedbackUrl, feedbackLink,
   };

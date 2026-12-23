@@ -17,6 +17,23 @@ const nights = [match('n5', 'W', at(19, 9)), match('n4', 'L', at(19, 4, 50)), ma
 assert.deepEqual(S.days(nights).map((d) => d.map((m) => m.id)), [['n5'], ['n4', 'n3', 'n2', 'n1'], ['n0']]);
 assert.equal(S.dayOf(nights[1]), new Date(2026, 10, 18).toDateString());
 
+// The cutoff is 5 a.m. on the local clock even on the days when the clock changes.
+const previousTZ = process.env.TZ;
+try {
+  process.env.TZ = 'Europe/Paris';
+  for (const [month, date] of [[2, 29], [9, 25]]) {
+    const before = match('before', 'W', new Date(2026, month, date, 4, 59).getTime());
+    const after = match('after', 'W', new Date(2026, month, date, 5).getTime());
+    const evening = match('evening', 'W', new Date(2026, month, date - 1, 23).getTime());
+    assert.equal(S.dayOf(after), new Date(2026, month, date).toDateString());
+    assert.equal(S.dayOf(before), new Date(2026, month, date - 1).toDateString());
+    assert.deepEqual(S.days([after, before, evening]).map((d) => d.map((m) => m.id)), [['after'], ['before', 'evening']]);
+  }
+} finally {
+  if (previousTZ === undefined) delete process.env.TZ;
+  else process.env.TZ = previousTZ;
+}
+
 // c follows two losses but in an earlier session: not counted; f follows d and e.
 assert.deepEqual([...S.afterTwoLosses(list)], ['f']);
 // A draw ends the run; an unfinished match leaves it as it is.
