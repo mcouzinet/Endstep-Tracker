@@ -1319,9 +1319,9 @@ function showMatch(m) {
 // A day's caption in the history by day: the day (today, yesterday, then the date), and from two matches on their number
 // and the day's record. fold: null when it cannot fold, else whether it is folded (a button then opens or folds it).
 function dayHead(s, fold) {
-  const at = s[0].startedAt - S.DAY_START_MS; // a night past midnight is its evening's
-  const days = Math.round((new Date(at).setHours(0, 0, 0, 0) - new Date(Date.now() - S.DAY_START_MS).setHours(0, 0, 0, 0)) / 864e5); // 23 or 25 h across a clock change
-  const thisYear = new Date(at).getFullYear() === new Date().getFullYear();
+  const at = S.historyDay(s[0].startedAt); // a night past midnight is its evening's
+  const days = Math.round((at - S.historyDay(Date.now())) / 864e5); // 23 or 25 h across a clock change
+  const thisYear = at.getFullYear() === new Date().getFullYear();
   const day = days === 0 || days === -1 ? formatter('rel', { numeric: 'auto' }, Intl.RelativeTimeFormat).format(days, 'day')
     : formatter(thisYear ? 'day' : 'dayY', { weekday: 'long', day: 'numeric', month: 'long', ...(thisYear ? {} : { year: 'numeric' }) }).format(at);
   const r = S.records(s).m; // against the AI or live: no record; a lone match's is its own row's
